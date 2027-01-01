@@ -19,28 +19,55 @@ class TodoAdapter(
     private val onOrderCommitted: (List<Long>) -> Unit
 ) : RecyclerView.Adapter<TodoAdapter.VH>() {
 
-    private val items = ArrayList<TodoItem>()
+    private val allItems = ArrayList<TodoItem>()
+    private var showAll: Boolean = false
 
     fun submit(list: List<TodoItem>) {
-        items.clear()
-        items.addAll(list)
+        allItems.clear()
+        allItems.addAll(list)
+        if (allItems.size <= COLLAPSED_LIMIT) {
+            showAll = false
+        }
         notifyDataSetChanged()
     }
 
+    fun setShowAll(expand: Boolean) {
+        if (showAll != expand) {
+            showAll = expand
+            notifyDataSetChanged()
+        }
+    }
+
+    fun toggleShowAll(): Boolean {
+        showAll = !showAll
+        notifyDataSetChanged()
+        return showAll
+    }
+
+    fun isShowingAll(): Boolean = showAll
+
+    fun totalCount(): Int = allItems.size
+
+    fun hasMoreThanCollapsed(): Boolean = allItems.size > COLLAPSED_LIMIT
+
+    fun hiddenCount(): Int = (allItems.size - COLLAPSED_LIMIT).coerceAtLeast(0)
+
     fun onItemMove(fromPos: Int, toPos: Int): Boolean {
-        if (fromPos !in items.indices || toPos !in items.indices) return false
-        if (items[fromPos].rolledOutToDay != null || items[toPos].rolledOutToDay != null) return false
-        Collections.swap(items, fromPos, toPos)
+        val visible = itemCount
+        if (fromPos !in 0 until visible || toPos !in 0 until visible) return false
+        if (allItems[fromPos].rolledOutToDay != null || allItems[toPos].rolledOutToDay != null) return false
+        Collections.swap(allItems, fromPos, toPos)
         notifyItemMoved(fromPos, toPos)
         return true
     }
 
     fun commitCurrentOrder() {
-        val activeIds = items.filter { it.rolledOutToDay == null }.map { it.id }
+        val activeIds = allItems.filter { it.rolledOutToDay == null }.map { it.id }
         if (activeIds.isNotEmpty()) onOrderCommitted(activeIds)
     }
 
-    override fun getItemCount(): Int = items.size
+    override fun getItemCount(): Int =
+        if (showAll) allItems.size else minOf(allItems.size, COLLAPSED_LIMIT)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val b = ItemTodoBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -48,7 +75,7 @@ class TodoAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val item = items[position]
+        val item = allItems[position]
         val b = holder.binding
         val isRolledOut = item.rolledOutToDay != null
 
@@ -60,18 +87,18 @@ class TodoAdapter(
         }
 
         b.tvTitle.text = item.title
-        b.tvTitle.alpha = if (item.isDone || isRolledOut) 0.5f else 1.0f
+        b.tvTitle.alpha = if (item.isDone || isRolledOut) 0.48f else 1.0f
         b.tvTitle.paintFlags = if (item.isDone) {
             b.tvTitle.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         } else {
             b.tvTitle.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
         }
 
-        // Subtle origin/rollover metadata badge
+        // Compact inline metadata on the same single line so every todo row stays crisp and uniform.
         val badgeText = when {
-            isRolledOut -> "已顺延至 ${DayKey.formatShort(item.rolledOutToDay!!)}"
-            item.originDay < item.targetDay -> "源自 ${DayKey.formatShort(item.originDay)}"
-            item.isDone && item.completedMs != null -> "完成于 ${Formatters.formatTimeHm(item.completedMs)}"
+            isRolledOut -> "已顺延"
+            item.originDay < item.targetDay -> "源自${DayKey.formatShort(item.originDay)}"
+            item.isDone && item.completedMs != null -> Formatters.formatTimeHm(item.completedMs)
             else -> null
         }
         if (badgeText != null) {
@@ -83,6 +110,7 @@ class TodoAdapter(
 
         b.btnDelete.visibility = if (isRolledOut) View.GONE else View.VISIBLE
         b.ivDragHandle.visibility = if (isRolledOut) View.INVISIBLE else View.VISIBLE
+        b.viewDivider.visibility = if (position == itemCount - 1) View.GONE else View.VISIBLE
 
         b.tvTitle.setOnClickListener { if (!isRolledOut) onEdit(item) }
         b.btnDelete.setOnClickListener { if (!isRolledOut) onDelete(item) }
@@ -96,4 +124,8 @@ class TodoAdapter(
     }
 
     class VH(val binding: ItemTodoBinding) : RecyclerView.ViewHolder(binding.root)
+
+    companion object {
+        const val COLLAPSED_LIMIT = 6
+    }
 }

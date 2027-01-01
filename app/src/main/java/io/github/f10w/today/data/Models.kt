@@ -37,15 +37,15 @@ object DayKey {
         val pattern = if (locale.language == "zh") "M月d日 E" else "MMM d, EEE"
         val base = date.format(DateTimeFormatter.ofPattern(pattern, locale))
         return when (date) {
-            today -> if (locale.language == "zh") "$base · 今天" else "$base · Today"
-            today.minusDays(1) -> if (locale.language == "zh") "$base · 昨天" else "$base · Yesterday"
+            today -> if (locale.language == "zh") "今天 · $base" else "Today · $base"
+            today.minusDays(1) -> if (locale.language == "zh") "昨天 · $base" else "Yesterday · $base"
             else -> base
         }
     }
 
     fun formatShort(dayKey: Int): String {
         val date = toLocalDate(dayKey)
-        return String.format(Locale.US, "%02d-%02d", date.monthValue, date.dayOfMonth)
+        return String.format(Locale.US, "%d月%d日", date.monthValue, date.dayOfMonth)
     }
 }
 

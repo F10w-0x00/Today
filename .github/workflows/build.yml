@@ -70,13 +70,23 @@ jobs:
             exit 1
           fi
           echo "PASS: Zero INTERNET permission verified!"
-          ls -lh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+          mkdir -p release-assets
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APK_NAME="Today-${TAG_NAME}.apk"
+          else
+            APK_NAME="Today-release.apk"
+          fi
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/${APK_NAME}"
+          cp app/src/main/jniLibs/arm64-v8a/libtrackerd.so release-assets/trackerd-arm64-v8a
+          cp app/src/main/jniLibs/armeabi-v7a/libtrackerd.so release-assets/trackerd-armeabi-v7a
+          ls -lh release-assets/
 
       - name: Upload Release APK Artifact (R8 minified)
         uses: actions/upload-artifact@v4
         with:
           name: Today-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: release-assets/Today-*.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -88,12 +98,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: trackerd-native-binaries
-          path: app/src/main/jniLibs/*/libtrackerd.so
+          path: release-assets/trackerd-*
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "Today ${{ github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            ## 安装说明
+
+            直接下载下方 **`Today-${{ github.ref_name }}.apk`** 安装即可（纯本地离线，无联网权限）。
+
+            - **免 Root 开箱即用**：安装后开启「使用情况访问权限」即可记录每日待办、应用时长与电量变化。
+            - **进阶/Root 模式**：可在应用内「设置」按需开启 Shizuku / ADB 或 Root 高精度后台（安装包已内置 `arm64-v8a` 与 `armeabi-v7a` 原生组件，无需手动刷入 `trackerd-*`）。
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/src/main/jniLibs/arm64-v8a/libtrackerd.so
+            release-assets/Today-*.apk
+            release-assets/trackerd-arm64-v8a

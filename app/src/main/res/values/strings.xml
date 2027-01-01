@@ -1,74 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Today</string>
-    <string name="widget_name">Today 概览与待办</string>
+    <string name="widget_name">Today 待办与用机</string>
 
     <string name="prev_day">前一天</string>
     <string name="next_day">后一天</string>
-    <string name="jump_today">今天</string>
+    <string name="jump_today">回到今天</string>
     <string name="settings">设置</string>
 
-    <string name="usage_permission_hint">需要「使用情况访问权」才能统计每日 App 使用时长与流量</string>
-    <string name="grant_now">去授权</string>
+    <string name="usage_permission_hint">开启「使用情况访问权限」后，即可查看每天用了哪些应用和时长</string>
+    <string name="grant_now">去开启</string>
 
-    <string name="metric_screen_time">亮屏时长</string>
-    <string name="metric_unlocks">解锁</string>
-    <string name="metric_battery">充 / 耗电</string>
-    <string name="metric_todos">待办</string>
+    <string name="metric_screen_time">今日用机</string>
+    <string name="metric_screen_time_past">当日用机</string>
+    <string name="metric_unlocks">解锁手机</string>
+    <string name="metric_battery_now">当前电量</string>
+    <string name="metric_battery_past">全天耗电</string>
 
-    <string name="section_app_usage">软件使用情况</string>
-    <string name="hourly_chart_hint">点击或滑动查看每小时用量</string>
-    <string name="empty_apps_hint">暂无当天使用记录，请确认已授权或下拉刷新</string>
-    <string name="expand_all_apps">展开全部应用</string>
-    <string name="collapse_apps">收起列表</string>
-
-    <string name="section_battery_curve">耗电与充电曲线</string>
-    <string name="battery_mode_daily">按天 24h</string>
-    <string name="battery_mode_cycle">每次循环</string>
-    <string name="no_cycles_yet">尚未记录到完整充放电循环</string>
-    <string name="battery_scrub_hint">滑动曲线可查看精确时间点电量、功率与温度</string>
-    <string name="battery_legend">底色图例：绿色=充电 · 橙色=亮屏耗电 · 灰蓝=息屏待机</string>
-    <string name="overlay_none">仅电量</string>
-    <string name="overlay_power">叠加功率(W)</string>
-    <string name="overlay_current">叠加电流(mA)</string>
-    <string name="overlay_temp">叠加温度(℃)</string>
-
-    <string name="section_daily_todo">每日 Todo</string>
+    <string name="section_daily_todo">今日待办</string>
+    <string name="section_daily_todo_past">当日待办</string>
     <string name="todo_progress_fmt">已完成 %1$d / %2$d</string>
-    <string name="add_todo_hint">写下今天的待办…</string>
+    <string name="todo_all_done">全部完成 ✓</string>
+    <string name="todo_empty_badge">记下今天的小目标</string>
+    <string name="add_todo_hint">添加一条新待办…</string>
     <string name="add_btn">添加</string>
-    <string name="empty_todo_hint">今天还没有待办，在上方快速添加一条</string>
+    <string name="empty_todo_hint">今天还没有待办，在下方写下几件想做的事吧</string>
+    <string name="expand_todos_fmt">展开其余 %1$d 项待办</string>
+    <string name="collapse_todos">收起部分待办</string>
     <string name="todo_deleted">已删除待办</string>
     <string name="undo">撤销</string>
-    <string name="edit_todo">编辑待办</string>
+    <string name="edit_todo">修改待办</string>
     <string name="save">保存</string>
     <string name="delete">删除</string>
-    <string name="drag_reorder">拖动排序</string>
+    <string name="drag_reorder">长按拖动排序</string>
 
-    <string name="open_usage_settings">打开使用情况访问权</string>
-    <string name="authorize_shizuku">授权 Shizuku</string>
-    <string name="copy_adb_cmd">复制 ADB 授权命令</string>
-    <string name="start_trackerd">启动 trackerd</string>
-    <string name="install_boot_script">开机自动拉起 trackerd（Magisk / KernelSU service.d）</string>
+    <string name="section_app_usage">应用使用情况</string>
+    <string name="hourly_chart_hint">轻点或滑动查看各时段</string>
+    <string name="empty_apps_hint">这一天还没有应用使用记录，开启权限或下拉刷新即可更新</string>
+    <string name="expand_all_apps">查看全部应用</string>
+    <string name="collapse_apps">收起列表</string>
 
-    <string name="section_appearance">外观与行为</string>
+    <string name="section_battery_curve">电量与充电</string>
+    <string name="battery_mode_daily">今日走势</string>
+    <string name="battery_mode_cycle">每次充放电</string>
+    <string name="no_cycles_yet">还没有记录到完整的充电或放电过程</string>
+    <string name="battery_scrub_hint">在曲线上左右滑动，可查看每个时刻的电量与温度</string>
+    <string name="battery_legend">背景色：绿色 充电中 · 橙色 亮屏使用 · 灰色 息屏待机</string>
+    <string name="overlay_none">仅看电量</string>
+    <string name="overlay_power">功率</string>
+    <string name="overlay_current">电流</string>
+    <string name="overlay_temp">温度</string>
+
+    <string name="open_usage_settings">去系统设置开启</string>
+    <string name="authorize_shizuku">连接 Shizuku</string>
+    <string name="copy_adb_cmd">复制电脑授权命令</string>
+    <string name="start_trackerd">开启高精度后台</string>
+    <string name="install_boot_script">手机重启后自动开启高精度记录</string>
+
+    <string name="section_appearance">外观与习惯</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="theme_amoled">纯黑</string>
-    <string name="todo_rollover_setting">未完成 Todo 次日自动顺延到今天</string>
-    <string name="retention_setting">高精度时间轴与电池点位保留周期（按天汇总与 Todo 永久保留）</string>
+    <string name="todo_rollover_setting">今天没做完的待办，明天自动带过来</string>
+    <string name="retention_setting">详细记录保留时间（每天汇总和待办会永久保留）</string>
     <string name="ret_30d">30 天</string>
     <string name="ret_90d">90 天</string>
-    <string name="ret_365d">365 天</string>
-    <string name="ret_forever">永久</string>
+    <string name="ret_365d">1 年</string>
+    <string name="ret_forever">永久保留</string>
 
-    <string name="section_backup">本地备份与隐私</string>
-    <string name="privacy_zero_network">本应用在编译层面彻底移除 INTERNET 权限，零联网、零云端上传，所有记录仅存本机。</string>
-    <string name="export_db">导出 SQLite</string>
-    <string name="import_db">恢复 SQLite</string>
+    <string name="section_backup">数据备份与隐私</string>
+    <string name="privacy_zero_network">纯本地运行，不联网、不上传任何内容，所有记录只保存在你的手机里。</string>
+    <string name="export_db">备份全部数据</string>
+    <string name="import_db">从备份恢复</string>
     <string name="export_json">导出 JSON</string>
-    <string name="export_csv">导出 CSV</string>
+    <string name="export_csv">导出表格 (CSV)</string>
 
-    <string name="widget_empty_todo">今天暂无待办，点顶部打开 Today</string>
+    <string name="widget_empty_todo">今天还没有待办，点这里添加</string>
 </resources>

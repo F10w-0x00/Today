@@ -33,42 +33,53 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var backupManager: BackupManager
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private var appliedThemeMode: String = TodayApp.THEME_SYSTEM
     private var lastPriv: PrivilegeSnapshot? = null
 
     private val shizukuPermListener = Shizuku.OnRequestPermissionResultListener { reqCode, grantResult ->
         if (reqCode == PrivilegeManager.SHIZUKU_REQUEST_CODE) {
             val ok = grantResult == PackageManager.PERMISSION_GRANTED
-            toast(if (ok) "Shizuku 授权成功，已解锁 Tier 2 精确电池历史" else "Shizuku 未授权")
+            toast(if (ok) "Shizuku 已连接，已开启更细致的电量统计" else "未完成 Shizuku 授权")
             refreshPrivilegeStatus()
         }
     }
 
     private val exportDbLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/x-sqlite3")) { uri ->
-        if (uri != null) runBackupOp("SQLite 备份已导出") { backupManager.exportSqlite(uri) }
+        if (uri != null) runBackupOp("全部数据已备份") { backupManager.exportSqlite(uri) }
     }
     private val importDbLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runBackupOp("SQLite 备份已恢复") { backupManager.importSqlite(uri) }
+        if (uri != null) runBackupOp("已从备份恢复数据") { backupManager.importSqlite(uri) }
     }
     private val exportJsonLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runBackupOp("JSON 已导出") { backupManager.exportJson(uri) }
+        if (uri != null) runBackupOp("JSON 文件已导出") { backupManager.exportJson(uri) }
     }
     private val exportCsvLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) runBackupOp("CSV 已导出") { backupManager.exportCsv(uri) }
+        if (uri != null) runBackupOp("表格文件已导出") { backupManager.exportCsv(uri) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         app = application as TodayApp
-        if (app.repository.getThemeMode() == TodayApp.THEME_AMOLED) {
+        appliedThemeMode = app.repository.getThemeMode()
+        if (appliedThemeMode == TodayApp.THEME_AMOLED) {
             setTheme(R.style.Theme_Today_Amoled)
         }
         super.onCreate(savedInstanceState)
 
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        SystemBars.applyEdgeToEdge(
+            activity = this,
+            themeMode = appliedThemeMode,
+            rootView = binding.rootSettings,
+            topInsetTarget = binding.toolbar,
+            bottomInsetTarget = binding.scrollSettings
+        )
+
         backupManager = BackupManager(this, app.dbHelper)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
-        binding.tvVersionInfo.text = "Today v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})"
+        binding.tvVersionInfo.text = "Today v${BuildConfig.VERSION_NAME} · 纯本地离线记录"
 
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermListener)
@@ -100,7 +111,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding.btnRequestShizuku.setOnClickListener {
             if (!PrivilegeManager.isShizukuRunning()) {
-                toast("未检测到运行中的 Shizuku 服务，请先启动 Shizuku")
+                toast("请先在手机上启动 Shizuku，再回来点连接")
             } else {
                 PrivilegeManager.requestShizukuPermission()
             }
@@ -109,7 +120,7 @@ class SettingsActivity : AppCompatActivity() {
             val cmd = "adb shell pm grant ${packageName} android.permission.DUMP && adb shell pm grant ${packageName} android.permission.BATTERY_STATS"
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("ADB Command", cmd))
-            toast("已复制 ADB 一次性授权命令")
+            toast("已复制电脑授权命令，在电脑终端运行一次即可")
         }
         binding.btnToggleTrackerd.setOnClickListener {
             uiScope.launch {
@@ -123,9 +134,9 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 toast(
                     if (ok) {
-                        if (snap?.trackerdRunning == true) "trackerd 已停止" else "Rust trackerd 已启动"
+                        if (snap?.trackerdRunning == true) "已停止高精度后台记录" else "已开启高精度后台记录"
                     } else {
-                        "操作失败：请确认已授予 Root 权限且包含原生二进制"
+                        "开启失败：需要已授权 Root 权限"
                     }
                 )
                 refreshPrivilegeStatus()
@@ -140,9 +151,9 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 toast(
                     if (ok) {
-                        if (isChecked) "已写入 /data/adb/service.d/ 开机自启脚本" else "已移除开机自启脚本"
+                        if (isChecked) "已设置开机自动开启高精度记录" else "已关闭开机自动开启"
                     } else {
-                        "写入失败：需要 Magisk / KernelSU / APatch Root 权限"
+                        "设置失败：需要 Magisk / KernelSU / APatch Root 权限"
                     }
                 )
                 refreshPrivilegeStatus()
@@ -215,41 +226,49 @@ class SettingsActivity : AppCompatActivity() {
             lastPriv = snap
 
             binding.tvTierTitle.text = when (snap.activeTier) {
-                PrivilegeTier.ROOT -> "当前档位：Tier 3 · Root 满血模式"
-                PrivilegeTier.SHIZUKU_OR_ADB -> "当前档位：Tier 2 · Shizuku / ADB 零常驻增强"
-                PrivilegeTier.STANDARD -> "当前档位：Tier 1 · 标准无 Root（0 MB 后台常驻）"
+                PrivilegeTier.ROOT -> "完整模式（已开启 Root 高精度记录）"
+                PrivilegeTier.SHIZUKU_OR_ADB -> "增强模式（已开启细致电量统计）"
+                PrivilegeTier.STANDARD -> "标准模式（免 Root · 轻量省电）"
             }
             binding.tvTierSubtitle.text = when (snap.activeTier) {
                 PrivilegeTier.ROOT -> if (snap.trackerdRunning) {
-                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "~1 MB"
-                    "纯 Rust 守护进程 trackerd 运行中（实测内存 $rss），零轮询记录每次充放电"
+                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
+                    "超轻量后台正在运行（仅占 $rss 内存），会完整记录每次充电与耗电曲线"
                 } else {
-                    "已获取 Root，点击下方一键启动纯 Rust trackerd 实现 100% 零漏采"
+                    "已检测到 Root 权限，点击下方开启高精度后台即可不漏记每次充放电变化"
                 }
-                PrivilegeTier.SHIZUKU_OR_ADB -> "零后台常驻进程，按需直读系统 batterystats 获取 1% 精确电池历史与唤醒统计"
-                PrivilegeTier.STANDARD -> "零后台常驻进程与通知栏；可通过 Shizuku/ADB 或 Root 解锁 1% 精确曲线与耗电归因"
+                PrivilegeTier.SHIZUKU_OR_ADB -> "无需常驻后台，打开应用时自动获取系统更细致的电量变化与耗电记录"
+                PrivilegeTier.STANDARD -> "开箱即用、不常驻后台；如果想看更细的电量曲线，可在下方按需开启增强模式"
             }
 
-            binding.tvUsageStatus.text = if (snap.hasUsageAccess) "使用情况访问权：已授权 ✓" else "使用情况访问权：未授权（必选）"
-            binding.tvShizukuStatus.text = when {
-                snap.shizukuGranted -> "Shizuku：已授权 ✓"
-                snap.hasAdbDumpPermission -> "ADB DUMP 权限：已授权 ✓"
-                snap.shizukuRunning -> "Shizuku：运行中（待授权）"
-                else -> "Shizuku / ADB：未开启（可选）"
+            binding.tvUsageStatus.text = if (snap.hasUsageAccess) {
+                "应用使用权限：已开启 ✓"
+            } else {
+                "应用使用权限：未开启（统计应用时长需要开启）"
             }
-            binding.tvRootStatus.text = if (snap.rootGranted) "Root 权限：已授权 ✓" else "Root 权限：未检测/未授权（可选）"
+            binding.tvShizukuStatus.text = when {
+                snap.shizukuGranted -> "免 Root 增强（Shizuku）：已连接 ✓"
+                snap.hasAdbDumpPermission -> "免 Root 增强（电脑 ADB）：已授权 ✓"
+                snap.shizukuRunning -> "免 Root 增强（Shizuku）：服务已运行，点下方连接即可"
+                else -> "免 Root 增强（可选）：未开启，可获取更细电量历史"
+            }
+            binding.tvRootStatus.text = if (snap.rootGranted) {
+                "Root 高精度记录（可选）：已授权 ✓"
+            } else {
+                "Root 高精度记录（可选）：未开启，仅限已 Root 手机"
+            }
 
             val hasBin = RootShell.hasTrackerdBinary(this@SettingsActivity)
             binding.tvTrackerdStatus.text = when {
                 snap.trackerdRunning -> {
-                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "未知"
-                    "Rust trackerd：运行中 ✓（实测 RSS: $rss）"
+                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
+                    "高精度后台服务：运行中 ✓（约占 $rss 内存）"
                 }
-                !hasBin -> "Rust trackerd：当前包未内置对应架构原生二进制"
-                else -> "Rust trackerd：未运行"
+                !hasBin -> "高精度后台服务：当前安装包不包含此机型组件"
+                else -> "高精度后台服务：未开启"
             }
             binding.btnToggleTrackerd.isEnabled = snap.rootGranted && hasBin
-            binding.btnToggleTrackerd.text = if (snap.trackerdRunning) "停止 trackerd" else "启动 trackerd"
+            binding.btnToggleTrackerd.text = if (snap.trackerdRunning) "停止高精度后台" else "开启高精度后台"
 
             binding.switchBootScript.isEnabled = snap.rootGranted
             binding.switchBootScript.isChecked = snap.bootScriptInstalled

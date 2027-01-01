@@ -81,9 +81,9 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val activeTodos = dash.todos.filter { it.rolledOutToDay == null }
             val doneCount = activeTodos.count { it.isDone }
 
-            views.setTextViewText(R.id.widget_screen_time, "亮屏 $screenText")
+            views.setTextViewText(R.id.widget_screen_time, "用机 $screenText")
             views.setTextViewText(R.id.widget_battery, batText)
-            views.setTextViewText(R.id.widget_todo_count, "Todo $doneCount/${activeTodos.size}")
+            views.setTextViewText(R.id.widget_todo_count, "待办 $doneCount/${activeTodos.size}")
 
             // Header click -> open MainActivity
             val openIntent = Intent(context, MainActivity::class.java).apply {

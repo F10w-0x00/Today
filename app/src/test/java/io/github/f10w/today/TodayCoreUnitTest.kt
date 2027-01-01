@@ -7,7 +7,9 @@ import io.github.f10w.today.collector.UsageCollector
 import io.github.f10w.today.data.BatteryConst
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.privileged.TodayShellService
+import io.github.f10w.today.ui.Formatters
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -107,5 +109,19 @@ class TodayCoreUnitTest {
         assertEquals(false, res.samples[1].screenOn)
         assertEquals(BatteryConst.STATUS_CHARGING, res.samples[2].status)
         assertEquals(20270101, DayKey.fromEpochMs(res.samples[2].tsMs, ZoneOffset.UTC))
+    }
+
+    @Test
+    fun formattersProduceEverydayReadableStrings() {
+        assertEquals("0 分钟", Formatters.formatDuration(0L))
+        assertEquals("45秒", Formatters.formatDuration(45_000L))
+        assertEquals("46分钟", Formatters.formatDuration(46 * 60_000L))
+        assertEquals("2小时", Formatters.formatDuration(120 * 60_000L))
+        assertEquals("7小时22分", Formatters.formatDuration((7 * 60 + 22) * 60_000L))
+
+        assertEquals("充电 28.4W", Formatters.formatPowerFriendly(28_400))
+        assertEquals("耗电 1.9W", Formatters.formatPowerFriendly(-1_900))
+        assertNull(Formatters.formatPowerFriendly(20))
+        assertEquals("29.0℃", Formatters.formatTempC(290))
     }
 }

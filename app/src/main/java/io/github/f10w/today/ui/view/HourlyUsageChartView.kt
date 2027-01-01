@@ -8,11 +8,13 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import com.google.android.material.color.MaterialColors
 import io.github.f10w.today.ui.Formatters
+import kotlin.math.abs
 
 /**
- * Hardware-accelerated zero-dependency Canvas 24-hour usage bar chart with touch scrub.
+ * Hardware-accelerated zero-dependency Canvas 24-hour usage bar chart with scroll-safe tap & scrub.
  */
 class HourlyUsageChartView @JvmOverloads constructor(
     context: Context,
@@ -25,6 +27,11 @@ class HourlyUsageChartView @JvmOverloads constructor(
     var onHourSelected: ((hour: Int, durationMs: Long) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var isScrubbing = false
+
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val barMutedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val barSelectedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -84,10 +91,9 @@ class HourlyUsageChartView @JvmOverloads constructor(
         val chartW = (w - padLeft - padRight).coerceAtLeast(1f)
         val chartH = (h - padTop - padBottom).coerceAtLeast(1f)
 
-        val maxVal = maxOf(hourlyMs.maxOrNull() ?: 0L, 15L * 60L * 1000L) // min scale 15m
+        val maxVal = maxOf(hourlyMs.maxOrNull() ?: 0L, 15L * 60L * 1000L)
         val capVal = minOf(maxOf(maxVal, 30L * 60L * 1000L), 60L * 60L * 1000L)
 
-        // Subtle horizontal grid lines (50% and 100%)
         val baseY = padTop + chartH
         canvas.drawLine(padLeft, baseY, padLeft + chartW, baseY, gridPaint)
         canvas.drawLine(padLeft, padTop + chartH * 0.5f, padLeft + chartW, padTop + chartH * 0.5f, gridPaint)
@@ -111,18 +117,17 @@ class HourlyUsageChartView @JvmOverloads constructor(
             canvas.drawRoundRect(rect, radius, radius, paint)
         }
 
-        // X-axis hour ticks: 00, 06, 12, 18, 24
+        // Friendly time-of-day axis marks
         val labelY = h - 4f * density
         val ticks = intArrayOf(0, 6, 12, 18, 24)
         for (t in ticks) {
             val x = padLeft + (t / 24f) * chartW
-            val clampedX = x.coerceIn(padLeft + 10f * density, w - padRight - 10f * density)
-            canvas.drawText(String.format("%02d", t), clampedX, labelY, textPaint)
+            val clampedX = x.coerceIn(padLeft + 12f * density, w - padRight - 12f * density)
+            canvas.drawText(String.format("%02d时", t), clampedX, labelY, textPaint)
         }
 
-        // Floating readout pill when scrubbing
         if (selectedHour in 0..23) {
-            val label = String.format("%02d:00 · %s", selectedHour, Formatters.formatDuration(hourlyMs[selectedHour]))
+            val label = String.format("%02d:00 · %s", selectedHour, Formatters.formatDurationShort(hourlyMs[selectedHour]))
             val tw = badgeTextPaint.measureText(label)
             val bw = tw + 14f * density
             val bh = 18f * density
@@ -135,25 +140,59 @@ class HourlyUsageChartView @JvmOverloads constructor(
         }
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
+    private fun selectAtX(x: Float) {
         val padLeft = 8f * density
         val padRight = 8f * density
         val chartW = (width - padLeft - padRight).coerceAtLeast(1f)
+        val idx = (((x - padLeft) / chartW) * 24f).toInt().coerceIn(0, 23)
+        if (idx != selectedHour) {
+            selectedHour = idx
+            onHourSelected?.invoke(idx, hourlyMs[idx])
+            invalidate()
+        }
+    }
 
+    override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                val idx = (((event.x - padLeft) / chartW) * 24f).toInt().coerceIn(0, 23)
-                if (idx != selectedHour) {
-                    selectedHour = idx
-                    onHourSelected?.invoke(idx, hourlyMs[idx])
-                    invalidate()
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                isScrubbing = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - downX)
+                val dy = abs(event.y - downY)
+                if (!isScrubbing) {
+                    if (dx > touchSlop && dx > dy) {
+                        isScrubbing = true
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        selectAtX(event.x)
+                        return true
+                    } else if (dy > touchSlop && dy > dx) {
+                        parent?.requestDisallowInterceptTouchEvent(false)
+                        return false
+                    }
+                } else {
+                    selectAtX(event.x)
+                    return true
                 }
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                val dx = abs(event.x - downX)
+                val dy = abs(event.y - downY)
+                if (!isScrubbing && dx <= touchSlop && dy <= touchSlop) {
+                    selectAtX(event.x)
+                    performClick()
+                }
+                isScrubbing = false
                 parent?.requestDisallowInterceptTouchEvent(false)
-                performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                isScrubbing = false
+                parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
         }

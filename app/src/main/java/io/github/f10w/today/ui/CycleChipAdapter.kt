@@ -29,10 +29,10 @@ class CycleChipAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val c = cycles[position]
         val chip = holder.binding.chipCycle
-        val tag = if (c.isCharging) "⚡充电" else "🔋放电"
+        val tag = if (c.isCharging) "⚡ 充电" else "使用"
         val endLvl = c.endLevel ?: c.startLevel
         val startHm = Formatters.formatTimeHm(c.startMs)
-        chip.text = "$tag ${c.startLevel}%→$endLvl% ($startHm)"
+        chip.text = "$tag ${c.startLevel}%→$endLvl% · $startHm"
         chip.isChecked = c.id == selectedId
         chip.setOnClickListener {
             selectedId = c.id

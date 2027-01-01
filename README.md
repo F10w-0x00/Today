@@ -39,12 +39,12 @@
 
 ## 获取安装包 / Download & Build
 
-每次推送代码后，GitHub Actions 会自动交叉编译 `trackerd`（`arm64-v8a` / `armeabi-v7a`）并打包进 Android APK：
-1. 打开本仓库 **Actions** 页面 → 选择最新的绿色构建 → 下载 Artifacts 中的 `today-debug-apk` 或 `today-release-unsigned-apk`。
-2. 手机安装后，按需在应用内 **设置** 页面开启：
-   - **必选**：使用情况访问权（`PACKAGE_USAGE_STATS`）
-   - **可选增强（Tier 2）**：授权 Shizuku，或通过电脑一次性执行 `adb shell pm grant io.github.f10w.today android.permission.DUMP`
-   - **可选满血（Tier 3）**：授予 Root 权限并一键启动 `trackerd`（支持一键写入 Magisk / KernelSU / APatch `/data/adb/service.d/` 开机自启脚本）
+- **直接下载（推荐）**：打开本仓库 **[Releases](https://github.com/F10w-0x00/Today/releases)** 页面，直接下载最新版本的 `Today-v*.apk` 安装即可。
+- **开发构建**：每次推送代码后，GitHub Actions 也会自动交叉编译 `trackerd`（`arm64-v8a` / `armeabi-v7a`）并在 **Actions** 页面的 Artifacts 中提供最新构建包。
+- 手机安装后，按需在应用内 **设置** 页面开启：
+  - **必选**：应用使用权限（统计每日应用使用时长）
+  - **可选增强（免 Root）**：连接 Shizuku，或通过电脑一次性执行授权命令获取更细电量历史
+  - **可选完整模式（Root）**：授予 Root 权限并一键开启高精度后台（支持开机自动开启）
 
 ---
 

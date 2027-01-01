@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import com.google.android.material.color.MaterialColors
 import io.github.f10w.today.data.BatteryConst
 import io.github.f10w.today.data.BatterySample
@@ -17,14 +18,7 @@ import io.github.f10w.today.ui.Formatters
 import kotlin.math.abs
 
 /**
- * Hardware-accelerated Canvas Battery Drain & Charging Curve View.
- *
- * Features:
- * - 0–100% battery level curve (green while charging, primary/coral while discharging)
- * - Translucent background state bands: Charging (green), Screen-On Drain (amber), Screen-Off Standby (cool slate)
- * - Optional secondary overlay curve: Power (W), Current (mA), or Battery Temperature (°C)
- * - Touch-scrub crosshair snapping to exact recorded samples
- * - Supports both 24-hour daily axis and individual charge/discharge cycle axis
+ * Hardware-accelerated Canvas Battery Drain & Charging Curve View with scroll-safe scrub.
  */
 class BatteryCurveView @JvmOverloads constructor(
     context: Context,
@@ -43,6 +37,10 @@ class BatteryCurveView @JvmOverloads constructor(
     var onSampleSelected: ((BatterySample?) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var isScrubbing = false
 
     private val chargeBandPaint = Paint().apply { color = 0x262E7D32 }
     private val screenOnBandPaint = Paint().apply { color = 0x24FB8C00 }
@@ -83,7 +81,7 @@ class BatteryCurveView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val emptyTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 13f * resources.displayMetrics.scaledDensity
+        textSize = 12.5f * resources.displayMetrics.scaledDensity
         textAlign = Paint.Align.CENTER
     }
 
@@ -155,7 +153,7 @@ class BatteryCurveView @JvmOverloads constructor(
         }
 
         if (samples.isEmpty()) {
-            canvas.drawText("暂无电池采样数据，下拉同步或等待记录", padLeft + chartW * 0.5f, padTop + chartH * 0.5f, emptyTextPaint)
+            canvas.drawText("今天还没有电量记录，下拉刷新即可开始记录", padLeft + chartW * 0.5f, padTop + chartH * 0.5f, emptyTextPaint)
             drawTimeAxis(canvas, padLeft, chartW, h - 5f * density)
             return
         }
@@ -166,11 +164,10 @@ class BatteryCurveView @JvmOverloads constructor(
         fun yOfLevel(level: Int): Float =
             bottomY - (level.coerceIn(0, 100) / 100f) * chartH
 
-        // Layer 1: State background bands (Charging / Screen-On / Screen-Off)
+        // Layer 1: State background bands
         for (i in 0 until samples.lastIndex) {
             val a = samples[i]
             val b = samples[i + 1]
-            // Skip huge unrecorded gaps (> 4h) so bands stay truthful
             if ((b.tsMs - a.tsMs) > 4L * 3600L * 1000L) continue
             val x1 = xOf(a.tsMs)
             val x2 = xOf(b.tsMs)
@@ -202,11 +199,17 @@ class BatteryCurveView @JvmOverloads constructor(
             drawOverlayCurve(canvas, padLeft, padTop, chartW, chartH, bottomY, ::xOf)
         }
 
-        // Layer 4: Primary battery % curve (colored per segment: charging vs discharging)
+        // Layer 4: Primary battery % curve
         if (samples.size == 1) {
             val s = samples[0]
             dotPaint.color = if (BatteryConst.isChargingLike(s.status)) chargingLinePaint.color else dischargingLinePaint.color
-            canvas.drawCircle(xOf(s.tsMs), yOfLevel(s.level), 4f * density, dotPaint)
+            canvas.drawCircle(xOf(s.tsMs), yOfLevel(s.level), 4.5f * density, dotPaint)
+            canvas.drawText(
+                "已开始记录电量，使用一段时间后将形成完整曲线",
+                padLeft + chartW * 0.5f,
+                padTop + chartH * 0.56f,
+                emptyTextPaint
+            )
         } else {
             for (i in 0 until samples.lastIndex) {
                 val a = samples[i]
@@ -273,7 +276,7 @@ class BatteryCurveView @JvmOverloads constructor(
             OverlayMetric.TEMP_C -> {
                 minV = minOf(values.minOf { it.second } - 2f, 20f)
                 maxV = maxOf(values.maxOf { it.second } + 2f, 45f)
-                unit = "°C"
+                unit = "℃"
                 overlayLinePaint.color = 0xFFE53935.toInt()
             }
             OverlayMetric.NONE -> return
@@ -288,7 +291,6 @@ class BatteryCurveView @JvmOverloads constructor(
         }
         canvas.drawPath(overlayPath, overlayLinePaint)
 
-        // Right Y-axis top & bottom scale labels
         axisTextPaint.textAlign = Paint.Align.LEFT
         val rightX = padLeft + chartW + 4f * density
         val topLabel = if (overlay == OverlayMetric.CURRENT_MA) "${maxV.toInt()}" else String.format("%.0f%s", maxV, unit)
@@ -308,36 +310,71 @@ class BatteryCurveView @JvmOverloads constructor(
         }
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (samples.isEmpty()) return super.onTouchEvent(event)
+    private fun selectAtX(x: Float) {
+        if (samples.isEmpty()) return
         val padLeft = 34f * density
         val padRight = if (overlay == OverlayMetric.NONE) 10f * density else 36f * density
         val chartW = (width - padLeft - padRight).coerceAtLeast(1f)
+        val frac = ((x - padLeft) / chartW).coerceIn(0f, 1f)
+        val targetTs = windowStartMs + ((windowEndMs - windowStartMs) * frac).toLong()
+        var bestIdx = 0
+        var bestDist = Long.MAX_VALUE
+        for (i in samples.indices) {
+            val d = abs(samples[i].tsMs - targetTs)
+            if (d < bestDist) {
+                bestDist = d
+                bestIdx = i
+            }
+        }
+        if (bestIdx != selectedIndex) {
+            selectedIndex = bestIdx
+            onSampleSelected?.invoke(samples[bestIdx])
+            invalidate()
+        }
+    }
 
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (samples.isEmpty()) return super.onTouchEvent(event)
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                val frac = ((event.x - padLeft) / chartW).coerceIn(0f, 1f)
-                val targetTs = windowStartMs + ((windowEndMs - windowStartMs) * frac).toLong()
-                var bestIdx = 0
-                var bestDist = Long.MAX_VALUE
-                for (i in samples.indices) {
-                    val d = abs(samples[i].tsMs - targetTs)
-                    if (d < bestDist) {
-                        bestDist = d
-                        bestIdx = i
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                isScrubbing = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - downX)
+                val dy = abs(event.y - downY)
+                if (!isScrubbing) {
+                    if (dx > touchSlop && dx > dy) {
+                        isScrubbing = true
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        selectAtX(event.x)
+                        return true
+                    } else if (dy > touchSlop && dy > dx) {
+                        parent?.requestDisallowInterceptTouchEvent(false)
+                        return false
                     }
-                }
-                if (bestIdx != selectedIndex) {
-                    selectedIndex = bestIdx
-                    onSampleSelected?.invoke(samples[bestIdx])
-                    invalidate()
+                } else {
+                    selectAtX(event.x)
+                    return true
                 }
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                val dx = abs(event.x - downX)
+                val dy = abs(event.y - downY)
+                if (!isScrubbing && dx <= touchSlop && dy <= touchSlop) {
+                    selectAtX(event.x)
+                    performClick()
+                }
+                isScrubbing = false
                 parent?.requestDisallowInterceptTouchEvent(false)
-                performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                isScrubbing = false
+                parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
         }

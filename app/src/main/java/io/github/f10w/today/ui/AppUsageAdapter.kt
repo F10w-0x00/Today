@@ -12,6 +12,7 @@ import io.github.f10w.today.R
 import io.github.f10w.today.data.AppSession
 import io.github.f10w.today.data.DailyAppStat
 import io.github.f10w.today.databinding.ItemAppUsageBinding
+import java.util.Locale
 
 class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.VH>() {
 
@@ -67,12 +68,12 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
 
         val share = ((item.foregroundMs * 100L) / totalScreenMs).toInt().coerceIn(0, 100)
         val subParts = ArrayList<String>(4)
-        if (item.launchCount > 0) subParts.add("${item.launchCount}次")
-        if (share > 0) subParts.add("$share%")
+        if (item.launchCount > 0) subParts.add("打开 ${item.launchCount} 次")
+        if (share > 0) subParts.add("占 $share%")
         val traffic = item.rxBytes + item.txBytes
-        if (traffic >= 1024L * 100L) subParts.add(Formatters.formatBytes(traffic))
-        if (item.estPowerMah >= 1.0) subParts.add(String.format("%.0f mAh", item.estPowerMah))
-        b.tvSubMeta.text = subParts.joinToString(" · ")
+        if (traffic >= 1024L * 1024L) subParts.add("流量 ${Formatters.formatBytes(traffic)}")
+        if (item.estPowerMah >= 5.0) subParts.add(String.format(Locale.US, "耗电约 %.0f mAh", item.estPowerMah))
+        b.tvSubMeta.text = if (subParts.isNotEmpty()) subParts.joinToString(" · ") else "短暂使用"
 
         val maxAppMs = (allItems.firstOrNull()?.foregroundMs ?: 1L).coerceAtLeast(1L)
         b.progressBar.max = 1000
@@ -83,29 +84,30 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         if (isExpanded) {
             val detailLines = ArrayList<String>()
             val totalTraffic = item.rxBytes + item.txBytes
-            val resourceParts = ArrayList<String>()
             if (totalTraffic > 0L) {
-                resourceParts.add("流量 ↓${Formatters.formatBytes(item.rxBytes)} ↑${Formatters.formatBytes(item.txBytes)}")
+                detailLines.add("网络流量：下载 ${Formatters.formatBytes(item.rxBytes)} · 上传 ${Formatters.formatBytes(item.txBytes)}")
             }
-            if (item.wakeupCount > 0) {
-                resourceParts.add("唤醒 ${item.wakeupCount} 次")
-            }
-            if (item.estPowerMah > 0.0) {
-                resourceParts.add(String.format("估算耗电 %.1f mAh", item.estPowerMah))
-            }
-            if (resourceParts.isNotEmpty()) {
-                detailLines.add(resourceParts.joinToString("  |  "))
+            if (item.estPowerMah >= 0.5 || item.wakeupCount > 0) {
+                val extra = ArrayList<String>()
+                if (item.estPowerMah >= 0.5) {
+                    extra.add(String.format(Locale.US, "预估耗电 %.1f mAh", item.estPowerMah))
+                }
+                if (item.wakeupCount > 0) {
+                    extra.add("后台唤醒 ${item.wakeupCount} 次")
+                }
+                detailLines.add(extra.joinToString(" · "))
             }
 
             val sessions = sessionsByPkg[item.packageName].orEmpty()
             if (sessions.isNotEmpty()) {
-                val timeline = sessions.takeLast(8).joinToString("  ") { s ->
+                val timeline = sessions.takeLast(8).joinToString("、") { s ->
                     "${Formatters.formatTimeHm(s.startMs)}–${Formatters.formatTimeHm(s.endMs)}"
                 }
-                val prefix = if (sessions.size > 8) "最近时段（共${sessions.size}段）：" else "使用时段："
+                val prefix = if (sessions.size > 8) "最近使用（共 ${sessions.size} 次）：" else "使用时段："
                 detailLines.add(prefix + timeline)
-            } else {
-                detailLines.add("包名：${item.packageName}")
+            }
+            if (detailLines.isEmpty()) {
+                detailLines.add("今日累计使用 ${Formatters.formatDuration(item.foregroundMs)}")
             }
             b.tvDetailText.text = detailLines.joinToString("\n")
         }

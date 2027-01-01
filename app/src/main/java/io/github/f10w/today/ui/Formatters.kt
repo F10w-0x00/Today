@@ -12,13 +12,31 @@ object Formatters {
     private val MD_HM_FMT = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 
     fun formatDuration(ms: Long): String {
-        if (ms <= 0L) return "0m"
+        if (ms <= 0L) return "0 分钟"
         val totalSec = ms / 1000L
-        if (totalSec < 60L) return "${totalSec}s"
+        if (totalSec < 60L) return "${totalSec}秒"
         val totalMin = totalSec / 60L
         val h = totalMin / 60L
         val m = totalMin % 60L
-        return if (h > 0L) "${h}h ${m}m" else "${m}m"
+        return when {
+            h > 0L && m > 0L -> "${h}小时${m}分"
+            h > 0L -> "${h}小时"
+            else -> "${m}分钟"
+        }
+    }
+
+    fun formatDurationShort(ms: Long): String {
+        if (ms <= 0L) return "0分"
+        val totalSec = ms / 1000L
+        if (totalSec < 60L) return "${totalSec}秒"
+        val totalMin = totalSec / 60L
+        val h = totalMin / 60L
+        val m = totalMin % 60L
+        return when {
+            h > 0L && m > 0L -> "${h}时${m}分"
+            h > 0L -> "${h}小时"
+            else -> "${m}分"
+        }
     }
 
     fun formatBytes(bytes: Long): String {
@@ -40,14 +58,20 @@ object Formatters {
     fun formatPowerW(mw: Int): String =
         String.format(Locale.US, "%.1fW", abs(mw) / 1000.0)
 
-    fun formatSignedPowerW(mw: Int): String =
-        String.format(Locale.US, "%+.1fW", mw / 1000.0)
+    fun formatPowerFriendly(mw: Int): String? {
+        if (abs(mw) < 100) return null
+        val w = String.format(Locale.US, "%.1fW", abs(mw) / 1000.0)
+        return if (mw > 0) "充电 $w" else "耗电 $w"
+    }
 
     fun formatTempC(dc: Int): String =
-        String.format(Locale.US, "%.1f°C", dc / 10.0)
+        String.format(Locale.US, "%.1f℃", dc / 10.0)
 
-    fun formatCurrentMa(ua: Int): String =
-        String.format(Locale.US, "%+d mA", ua / 1000)
+    fun formatCurrentFriendly(ua: Int): String? {
+        if (abs(ua) < 10_000) return null
+        val ma = abs(ua) / 1000
+        return if (ua > 0) "充电电流 $ma mA" else "放电电流 $ma mA"
+    }
 
     fun formatRssKb(kb: Long): String =
         if (kb >= 1024L) String.format(Locale.US, "%.2f MB", kb / 1024.0) else "$kb KB"
