@@ -153,7 +153,7 @@ class BatteryCurveView @JvmOverloads constructor(
         }
 
         if (samples.isEmpty()) {
-            canvas.drawText("今天还没有电量记录，下拉刷新即可开始记录", padLeft + chartW * 0.5f, padTop + chartH * 0.5f, emptyTextPaint)
+            canvas.drawText("暂无记录", padLeft + chartW * 0.5f, padTop + chartH * 0.5f, emptyTextPaint)
             drawTimeAxis(canvas, padLeft, chartW, h - 5f * density)
             return
         }
@@ -205,7 +205,7 @@ class BatteryCurveView @JvmOverloads constructor(
             dotPaint.color = if (BatteryConst.isChargingLike(s.status)) chargingLinePaint.color else dischargingLinePaint.color
             canvas.drawCircle(xOf(s.tsMs), yOfLevel(s.level), 4.5f * density, dotPaint)
             canvas.drawText(
-                "已开始记录电量，使用一段时间后将形成完整曲线",
+                "记录中…",
                 padLeft + chartW * 0.5f,
                 padTop + chartH * 0.56f,
                 emptyTextPaint

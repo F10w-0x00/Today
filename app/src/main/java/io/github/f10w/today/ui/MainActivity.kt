@@ -101,10 +101,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    // -------------------------------------------------------------------------
-    // Setup Sections
-    // -------------------------------------------------------------------------
-
     private fun setupHeader() {
         binding.btnPrevDay.setOnClickListener {
             selectedDayKey = DayKey.shiftDays(selectedDayKey, -1)
@@ -246,11 +242,13 @@ class MainActivity : AppCompatActivity() {
         binding.rvApps.isNestedScrollingEnabled = false
 
         binding.hourlyChart.onHourSelected = { hour, durMs ->
-            binding.tvHourlyReadout.text = if (durMs > 0L) {
-                String.format(Locale.getDefault(), "%02d:00–%02d:59 · 用了 %s", hour, hour, Formatters.formatDuration(durMs))
-            } else {
-                String.format(Locale.getDefault(), "%02d:00–%02d:59 · 未使用手机", hour, hour)
-            }
+            binding.tvHourlyReadout.visibility = View.VISIBLE
+            binding.tvHourlyReadout.text = String.format(
+                Locale.getDefault(),
+                "%02d:00 · %s",
+                hour,
+                Formatters.formatDuration(durMs)
+            )
         }
 
         binding.btnToggleAllApps.setOnClickListener {
@@ -286,7 +284,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.batteryCurve.onSampleSelected = { sample ->
-            binding.tvBatteryReadout.text = formatSampleReadout(sample)
+            showBatteryReadout(sample)
         }
     }
 
@@ -315,10 +313,6 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
-
-    // -------------------------------------------------------------------------
-    // Data Sync & Render
-    // -------------------------------------------------------------------------
 
     private fun updatePermissionBanner() {
         val hasUsage = PrivilegeManager.hasUsageAccess(this)
@@ -367,19 +361,14 @@ class MainActivity : AppCompatActivity() {
         binding.btnNextDay.alpha = if (data.dayKey < today) 1.0f else 0.35f
         binding.btnJumpToday.visibility = if (isToday) View.GONE else View.VISIBLE
 
-        // 1. Glanceable 3-metric strip (friendly everyday labels)
-        binding.tvMetricScreenTimeLabel.setText(if (isToday) R.string.metric_screen_time else R.string.metric_screen_time_past)
+        // 1. Minimal 3-metric strip
         binding.tvMetricScreenTime.text = Formatters.formatDuration(data.summary.screenOnMs)
-        binding.tvMetricUnlocks.text = "${data.summary.unlockCount} 次"
+        binding.tvMetricUnlocks.text = "${data.summary.unlockCount}次"
 
         if (isToday) {
             binding.tvMetricBatteryLabel.setText(R.string.metric_battery_now)
             binding.tvMetricBattery.text = if (liveBat != null) {
-                when (liveBat.status) {
-                    BatteryConst.STATUS_CHARGING -> "⚡ ${liveBat.level}%"
-                    BatteryConst.STATUS_FULL -> "${liveBat.level}% 已满"
-                    else -> "${liveBat.level}%"
-                }
+                if (liveBat.status == BatteryConst.STATUS_CHARGING) "⚡ ${liveBat.level}%" else "${liveBat.level}%"
             } else {
                 "--%"
             }
@@ -390,18 +379,22 @@ class MainActivity : AppCompatActivity() {
                 data.dayBatterySamples.size >= 2 ->
                     "${data.dayBatterySamples.first().level}%→${data.dayBatterySamples.last().level}%"
                 data.dayBatterySamples.size == 1 -> "${data.dayBatterySamples.first().level}%"
-                else -> "暂无"
+                else -> "--"
             }
         }
 
-        // 2. Hero Center: Daily Todo (~6 single-line items front and center)
-        binding.tvTodoSectionTitle.setText(if (isToday) R.string.section_daily_todo else R.string.section_daily_todo_past)
+        // 2. Hero Center: Daily Todo
         val activeTodos = data.todos.filter { it.rolledOutToDay == null }
         val doneTodos = activeTodos.count { it.isDone }
-        binding.tvTodoProgress.text = when {
-            activeTodos.isEmpty() -> getString(R.string.todo_empty_badge)
-            doneTodos == activeTodos.size -> getString(R.string.todo_all_done)
-            else -> getString(R.string.todo_progress_fmt, doneTodos, activeTodos.size)
+        if (activeTodos.isEmpty()) {
+            binding.tvTodoProgress.visibility = View.GONE
+        } else {
+            binding.tvTodoProgress.visibility = View.VISIBLE
+            binding.tvTodoProgress.text = if (doneTodos == activeTodos.size) {
+                getString(R.string.todo_all_done, doneTodos, activeTodos.size)
+            } else {
+                getString(R.string.todo_progress_fmt, doneTodos, activeTodos.size)
+            }
         }
         todoAdapter.submit(data.todos)
         binding.tvTodoEmpty.visibility = if (data.todos.isEmpty()) View.VISIBLE else View.GONE
@@ -409,13 +402,13 @@ class MainActivity : AppCompatActivity() {
 
         // 3. Hourly Usage & Top Apps
         binding.hourlyChart.setData(data.hourlyUsageMs)
-        binding.tvHourlyReadout.text = getString(R.string.hourly_chart_hint)
+        binding.tvHourlyReadout.visibility = View.GONE
 
         appAdapter.submitData(data.topApps, data.sessionsByPackage, data.summary.screenOnMs)
         binding.tvAppsEmpty.visibility = if (data.topApps.isEmpty()) View.VISIBLE else View.GONE
         binding.btnToggleAllApps.visibility = if (appAdapter.hasMoreThanCollapsed()) View.VISIBLE else View.GONE
 
-        // 4. Battery Curve (Daily 24h or Per-Cycle)
+        // 4. Battery Curve
         renderBatteryCard(data)
     }
 
@@ -443,7 +436,7 @@ class MainActivity : AppCompatActivity() {
             binding.batteryCurve.setData(data.dayBatterySamples, start, end, currentOverlay)
             val fallbackSample = data.dayBatterySamples.lastOrNull()
                 ?: if (data.dayKey == DayKey.today()) lastLiveBattery else null
-            binding.tvBatteryReadout.text = formatSampleReadout(fallbackSample)
+            showBatteryReadout(fallbackSample)
         } else {
             val cycles = data.recentCycles
             binding.rvCycles.visibility = if (cycles.isEmpty()) View.GONE else View.VISIBLE
@@ -451,7 +444,7 @@ class MainActivity : AppCompatActivity() {
             if (cycles.isEmpty()) {
                 binding.tvCycleSummary.text = getString(R.string.no_cycles_yet)
                 binding.batteryCurve.setData(emptyList(), DayKey.startOfDayMs(data.dayKey), DayKey.endOfDayMs(data.dayKey), currentOverlay)
-                binding.tvBatteryReadout.text = getString(R.string.battery_scrub_hint)
+                showBatteryReadout(null)
                 return
             }
             val activeCycle = cycles.firstOrNull { it.id == selectedCycleId } ?: cycles.first()
@@ -471,43 +464,44 @@ class MainActivity : AppCompatActivity() {
 
             val durMs = (endMs - cycle.startMs).coerceAtLeast(1L)
             val endLvl = cycle.endLevel ?: pts.lastOrNull()?.level ?: cycle.startLevel
-            val summaryParts = ArrayList<String>()
+            val parts = ArrayList<String>()
+            parts.add("${cycle.startLevel}% → $endLvl%")
+            parts.add(Formatters.formatDuration(durMs))
             if (cycle.isCharging) {
-                summaryParts.add("充电 ${cycle.startLevel}% → $endLvl%")
-                summaryParts.add("用时 ${Formatters.formatDuration(durMs)}")
-                cycle.avgPowerMw?.let { summaryParts.add("平均功率 ${Formatters.formatPowerW(it)}") }
-                cycle.peakTempDc?.let { summaryParts.add("最高温 ${Formatters.formatTempC(it)}") }
+                cycle.avgPowerMw?.let { parts.add(Formatters.formatPowerW(it)) }
             } else {
-                summaryParts.add("从 ${cycle.startLevel}% 用到 $endLvl%")
-                summaryParts.add("持续 ${Formatters.formatDuration(durMs)}（亮屏 ${Formatters.formatDuration(cycle.screenOnMs)}）")
+                parts.add("亮屏 ${Formatters.formatDuration(cycle.screenOnMs)}")
                 val offMs = (durMs - cycle.screenOnMs).coerceAtLeast(0L)
                 val drop = (cycle.startLevel - endLvl).coerceAtLeast(0)
                 if (offMs >= 30L * 60L * 1000L && drop > 0) {
                     val ratePerHour = drop.toDouble() / (durMs / 3_600_000.0)
-                    summaryParts.add(String.format(Locale.US, "平均每小时耗电 %.1f%%", ratePerHour))
+                    parts.add(String.format(Locale.US, "%.1f%%/时", ratePerHour))
                 }
-                cycle.peakTempDc?.let { summaryParts.add("最高温 ${Formatters.formatTempC(it)}") }
             }
-            binding.tvCycleSummary.text = summaryParts.joinToString(" · ")
-            binding.tvBatteryReadout.text = formatSampleReadout(pts.lastOrNull())
+            cycle.peakTempDc?.let { parts.add(Formatters.formatTempC(it)) }
+            binding.tvCycleSummary.text = parts.joinToString(" · ")
+            showBatteryReadout(pts.lastOrNull())
         }
     }
 
-    private fun formatSampleReadout(sample: BatterySample?): String {
-        if (sample == null) return getString(R.string.battery_scrub_hint)
+    private fun showBatteryReadout(sample: BatterySample?) {
+        if (sample == null) {
+            binding.tvBatteryReadout.visibility = View.GONE
+            return
+        }
         val parts = ArrayList<String>(4)
         parts.add(Formatters.formatTimeHm(sample.tsMs))
-        val stateLabel = when {
-            sample.status == BatteryConst.STATUS_FULL -> "已充满"
-            BatteryConst.isChargingLike(sample.status) -> "充电中"
-            sample.screenOn -> "使用中"
-            else -> "待机中"
+        val levelText = when {
+            sample.status == BatteryConst.STATUS_CHARGING -> "⚡ ${sample.level}%"
+            sample.status == BatteryConst.STATUS_FULL -> "✓ ${sample.level}%"
+            else -> "${sample.level}%"
         }
-        parts.add("电量 ${sample.level}%（$stateLabel）")
+        parts.add(levelText)
         val powerText = sample.powerMw?.let { Formatters.formatPowerFriendly(it) }
             ?: sample.currentUa?.let { Formatters.formatCurrentFriendly(it) }
         if (powerText != null) parts.add(powerText)
         sample.tempDc?.let { parts.add(Formatters.formatTempC(it)) }
-        return parts.joinToString(" · ")
+        binding.tvBatteryReadout.text = parts.joinToString(" · ")
+        binding.tvBatteryReadout.visibility = View.VISIBLE
     }
 }

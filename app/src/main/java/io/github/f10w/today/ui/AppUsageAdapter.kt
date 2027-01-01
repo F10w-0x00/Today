@@ -68,12 +68,13 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
 
         val share = ((item.foregroundMs * 100L) / totalScreenMs).toInt().coerceIn(0, 100)
         val subParts = ArrayList<String>(4)
-        if (item.launchCount > 0) subParts.add("打开 ${item.launchCount} 次")
-        if (share > 0) subParts.add("占 $share%")
+        if (item.launchCount > 0) subParts.add("${item.launchCount}次")
+        if (share > 0) subParts.add("$share%")
         val traffic = item.rxBytes + item.txBytes
-        if (traffic >= 1024L * 1024L) subParts.add("流量 ${Formatters.formatBytes(traffic)}")
-        if (item.estPowerMah >= 5.0) subParts.add(String.format(Locale.US, "耗电约 %.0f mAh", item.estPowerMah))
-        b.tvSubMeta.text = if (subParts.isNotEmpty()) subParts.joinToString(" · ") else "短暂使用"
+        if (traffic >= 1024L * 1024L) subParts.add(Formatters.formatBytes(traffic))
+        if (item.estPowerMah >= 5.0) subParts.add(String.format(Locale.US, "%.0f mAh", item.estPowerMah))
+        b.tvSubMeta.text = subParts.joinToString(" · ")
+        b.tvSubMeta.visibility = if (subParts.isEmpty()) View.GONE else View.VISIBLE
 
         val maxAppMs = (allItems.firstOrNull()?.foregroundMs ?: 1L).coerceAtLeast(1L)
         b.progressBar.max = 1000
@@ -85,15 +86,15 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
             val detailLines = ArrayList<String>()
             val totalTraffic = item.rxBytes + item.txBytes
             if (totalTraffic > 0L) {
-                detailLines.add("网络流量：下载 ${Formatters.formatBytes(item.rxBytes)} · 上传 ${Formatters.formatBytes(item.txBytes)}")
+                detailLines.add("↓ ${Formatters.formatBytes(item.rxBytes)}  ↑ ${Formatters.formatBytes(item.txBytes)}")
             }
             if (item.estPowerMah >= 0.5 || item.wakeupCount > 0) {
                 val extra = ArrayList<String>()
                 if (item.estPowerMah >= 0.5) {
-                    extra.add(String.format(Locale.US, "预估耗电 %.1f mAh", item.estPowerMah))
+                    extra.add(String.format(Locale.US, "%.1f mAh", item.estPowerMah))
                 }
                 if (item.wakeupCount > 0) {
-                    extra.add("后台唤醒 ${item.wakeupCount} 次")
+                    extra.add("唤醒 ${item.wakeupCount}次")
                 }
                 detailLines.add(extra.joinToString(" · "))
             }
@@ -103,11 +104,10 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
                 val timeline = sessions.takeLast(8).joinToString("、") { s ->
                     "${Formatters.formatTimeHm(s.startMs)}–${Formatters.formatTimeHm(s.endMs)}"
                 }
-                val prefix = if (sessions.size > 8) "最近使用（共 ${sessions.size} 次）：" else "使用时段："
-                detailLines.add(prefix + timeline)
+                detailLines.add(timeline)
             }
             if (detailLines.isEmpty()) {
-                detailLines.add("今日累计使用 ${Formatters.formatDuration(item.foregroundMs)}")
+                detailLines.add(Formatters.formatDuration(item.foregroundMs))
             }
             b.tvDetailText.text = detailLines.joinToString("\n")
         }
