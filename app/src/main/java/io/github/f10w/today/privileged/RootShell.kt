@@ -92,8 +92,8 @@ object RootShell {
         val cmd = """
             mkdir -p $DATA_DIR && chmod 755 $DATA_DIR
             if [ -f $PID_PATH ]; then
-                OLD=\$(cat $PID_PATH)
-                [ -n "\$OLD" ] && kill "\$OLD" 2>/dev/null || true
+                OLD=${'$'}(cat $PID_PATH)
+                [ -n "${'$'}OLD" ] && kill "${'$'}OLD" 2>/dev/null || true
             fi
             nohup "$bin" --log $LOG_PATH --pid $PID_PATH --charge-interval 15 >/dev/null 2>&1 &
             sleep 0.2
