@@ -1,0 +1,29 @@
+# Gradle & Android
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+
+# Compiled Rust native libs (built by CI into jniLibs)
+app/src/main/jniLibs/
+
+# Rust
+trackerd/target/
+trackerd/Cargo.lock
+
+# OS / Misc
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp

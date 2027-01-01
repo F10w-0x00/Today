@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="seed_primary">#2F5BEA</color>
+    <color name="detail_box_bg">#F3F5F9</color>
+
+    <color name="widget_bg">#F7F9FC</color>
+    <color name="widget_stroke">#D8DFEB</color>
+    <color name="widget_text_primary">#16191F</color>
+    <color name="widget_text_secondary">#5E6778</color>
+    <color name="widget_text_accent">#2E9E5B</color>
+</resources>
