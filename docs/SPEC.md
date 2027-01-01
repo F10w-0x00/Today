@@ -1,6 +1,6 @@
 # Today — 架构规格书与开源调研综合方案（SPEC v1.0）
 
-> 本文档记录同类开源软件调研结论、极致省内存混合架构（Kotlin 原生 Views/Canvas + 纯 Rust 内核事件守护进程 `trackerd`）、三档权限采集机制、二进制日志协议与 SQLite 数据模型。
+> 本文档记录同类开源软件调研结论、极致省内存混合架构（Kotlin 原生 Views/Canvas + 纯 Rust 内核事件守护进程 `todayd`）、三档权限采集机制、二进制日志协议与 SQLite 数据模型。
 
 ---
 
@@ -25,15 +25,15 @@
    - **零重型框架**：不引入 Flutter、React Native、WebView、Jetpack Compose、Room、Hilt/Dagger、RxJava、OkHttp/Retrofit 或任何第三方图表库。
    - **原生 `SQLiteOpenHelper`（WAL 模式）**：直接复用系统内置 `libsqlite.so`，避免 ORM 注解反射与额外依赖体积。
    - **原生 `AppWidgetProvider`（`RemoteViews`）**：运行在系统桌面进程，本 App 关闭后前台进程可被完全回收至 **0 MB**。
-   - **预期体量**：arm64-v8a R8 Release APK（含 `libtrackerd.so`）约 **1.5–2.5 MB**；前台开启内存约 **25–45 MB PSS**；关闭后 **0 MB**。
+   - **预期体量**：arm64-v8a R8 Release APK（含 `libtodayd.so`）约 **1.5–2.8 MB**；前台开启内存约 **25–45 MB PSS**；关闭后 **0 MB**。
 
-2. **Root 原生守护进程 `trackerd`：纯 Rust（零 Tokio / 零 SQLite / 零 Serde）**
+2. **Root 原生守护进程 `todayd`：纯 Rust（零 Tokio / 零 SQLite / 零 Serde）**
    - 为什么用 Rust：Android Java/Kotlin 后台 `Service` 仅 ART 虚拟机底座就要占 25–65 MB PSS，且极易被国产 ROM 冻结杀掉；纯 Rust 静态可执行程序仅约 **200–350 KB**，常驻内存 **~0.8–1.5 MB RSS**，免疫 Android `lmkd` 与国产 ROM 后台管控。
    - 为什么不在 Rust 中直接写 SQLite：
      - 避免静态链接 `libsqlite3` 额外增加 1–3 MB 内存和 1 MB 二进制体积；
      - 彻底杜绝 Root (`uid=0`) 与 App (`uid=u0_aXXX`) 并发读写 SQLite `-wal`/`-shm` 引发的 SELinux 拒绝和锁死问题。
-   - 解耦方案：`trackerd` 仅以追加方式写入 **32 字节定长二进制日志**（`events.bin`，单日 2000 条仅 64 KB）；Android App 打开或低频同步时毫秒级批量摄入 SQLite 并安全消费截断。
-   - 打包与运行方式：将交叉编译后的 Rust 可执行文件打包在 `app/src/main/jniLibs/<abi>/libtrackerd.so`（启用 `extractNativeLibs = true`），利用 Android 原生解压权限自动落地；Root 模式既支持 App 内按需 `su` 拉起，也支持一键安装 Magisk / KernelSU / APatch 开机自启脚本 `/data/adb/service.d/99-today-trackerd.sh`。
+   - 解耦方案：`todayd` 仅以追加方式写入 **32 字节定长二进制日志**（`events.bin`，单日 2000 条仅 64 KB）；Android App 打开或低频同步时毫秒级批量摄入 SQLite 并安全消费截断。
+   - 打包与运行方式：将交叉编译后的 Rust 可执行文件打包在 `app/src/main/jniLibs/<abi>/libtodayd.so`（启用 `useLegacyPackaging = true`），利用 Android 原生解压权限自动落地；Root 模式既支持 App 内按需 `su` 拉起，也支持一键安装 Magisk / KernelSU / APatch 开机自启脚本 `/data/adb/service.d/99-todayd.sh`。
 
 ### 2.2 系统分层图
 
@@ -54,10 +54,10 @@ flowchart TD
     subgraph Collectors["三档自适应采集调度层"]
         T1["Tier 1 无 Root（0 MB 常驻）\nUsageStats + NetworkStats + PowerBroadcast + 15m 原生 JobScheduler"]
         T2["Tier 2 Shizuku / ADB（0 MB 常驻）\n短生命周期 UserService 读取 dumpsys batterystats"]
-        T3["Tier 3 Root（~1 MB Rust 常驻）\n摄入 trackerd 二进制日志 + su dumpsys batterystats"]
+        T3["Tier 3 Root（~1 MB Rust 常驻）\n摄入 todayd 二进制日志 + su dumpsys batterystats"]
     end
 
-    subgraph Daemon["trackerd（纯 Rust 原生守护进程，~250KB / ~1MB RSS）"]
+    subgraph Daemon["todayd（纯 Rust 原生守护进程，~250KB / ~1MB RSS）"]
         NL["AF_NETLINK KOBJECT_UEVENT\n监听 power_supply 变化（空闲 0% CPU）"]
         TF["自适应 timerfd\n仅充电时 15s 采样功率/温度，放电息屏 0 定时唤醒"]
         BIN["32B 定长二进制日志 events.bin"]
@@ -73,7 +73,7 @@ flowchart TD
 
 ---
 
-## 3. `trackerd` 32 字节二进制日志协议（v1）
+## 3. `todayd` 32 字节二进制日志协议（v1）
 
 每条记录严格为 **32 字节 Little-Endian**，零内存分配、零文本解析开销、自带魔数与校验防半写截断：
 
@@ -119,5 +119,5 @@ Android 设备在 `/sys/class/power_supply/battery/current_now` 与 `BatteryMana
 ## 6. 隐私与安全承诺
 
 - `AndroidManifest.xml` 严禁声明 `android.permission.INTERNET` 与 `ACCESS_NETWORK_STATE`。
-- 所有数据严格存储在应用私有目录 `/data/data/io.github.f10w.today/`（Root `trackerd` 日志默认位于 `/data/adb/today-tracker/` 并在读取后即时截断）。
+- 所有数据严格存储在应用私有目录 `/data/data/io.github.f10w.today/`（Root `todayd` 日志默认位于 `/data/adb/todayd/` 并在读取后即时截断）。
 - 开源构建完全透明，通过 GitHub Actions 从源码自动交叉编译 Rust 守护进程与 Android APK。

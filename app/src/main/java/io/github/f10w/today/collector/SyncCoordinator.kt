@@ -26,7 +26,7 @@ object SyncCoordinator {
         // 2. Privilege check (only probe su if Root was seen or explicitly forced)
         val priv = PrivilegeManager.inspect(context, probeRoot = true)
 
-        // 3. Tier 3: Ingest ultra-low-memory Rust `trackerd` binary event log
+        // 3. Tier 3: Ingest ultra-low-memory Rust `todayd` binary event log
         if (priv.rootGranted) {
             BatteryCollector.ingestRustDaemonLog(repo)
         }

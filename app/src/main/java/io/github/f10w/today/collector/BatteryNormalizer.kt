@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 
 /**
- * Pure JVM cross-OEM battery telemetry normalizer + decoder for the Rust `trackerd`
+ * Pure JVM cross-OEM battery telemetry normalizer + decoder for the Rust `todayd`
  * 32-byte Little-Endian binary log format.
  */
 object BatteryNormalizer {
@@ -56,10 +56,10 @@ object BatteryNormalizer {
     }
 
     /**
-     * Decodes concatenated 32-byte records produced by `trackerd`.
+     * Decodes concatenated 32-byte records produced by `todayd`.
      * Corrupt or partial trailing frames are safely ignored via magic + FNV-1a checksum.
      */
-    fun decodeTrackerdLog(bytes: ByteArray): List<BatterySample> {
+    fun decodeTodaydLog(bytes: ByteArray): List<BatterySample> {
         val count = bytes.size / RECORD_SIZE
         if (count <= 0) return emptyList()
 

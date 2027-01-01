@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 /**
  * Zero-bloat native Android JobService (no WorkManager/Room overhead, 0 MB idle RAM).
  * Runs every 15 minutes to capture Tier 1 battery curve points, flush UsageStats before OS expiry,
- * and ingest Rust `trackerd` logs when Root is active.
+ * and ingest Rust `todayd` logs when Root is active.
  */
 class SyncJobService : JobService() {
 

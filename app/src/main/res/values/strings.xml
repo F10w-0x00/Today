@@ -54,7 +54,7 @@
     <string name="open_usage_settings">去系统设置开启</string>
     <string name="authorize_shizuku">连接 Shizuku</string>
     <string name="copy_adb_cmd">复制电脑授权命令</string>
-    <string name="start_trackerd">开启高精度后台</string>
+    <string name="start_todayd">开启高精度后台</string>
     <string name="install_boot_script">手机重启后自动开启高精度记录</string>
 
     <string name="section_appearance">外观与习惯</string>

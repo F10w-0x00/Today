@@ -1,5 +1,5 @@
 //! 32-byte fixed-size Little-Endian binary event record shared between
-//! `trackerd` (Rust) and the Today Android app (Kotlin).
+//! `todayd` (Rust) and the Today Android app (Kotlin).
 //!
 //! Layout (32 bytes total):
 //! - [0..2]   magic:              [0x54, 0x44] ("TD")

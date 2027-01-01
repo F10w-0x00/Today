@@ -32,8 +32,8 @@ data class PrivilegeSnapshot(
     val shizukuRunning: Boolean,
     val shizukuGranted: Boolean,
     val rootGranted: Boolean,
-    val trackerdRunning: Boolean,
-    val trackerdRssKb: Long?,
+    val todaydRunning: Boolean,
+    val todaydRssKb: Long?,
     val bootScriptInstalled: Boolean
 )
 
@@ -95,8 +95,8 @@ object PrivilegeManager {
         val shizukuAlive = isShizukuRunning()
         val shizukuOk = shizukuAlive && isShizukuGranted()
         val rootOk = if (probeRoot) RootShell.isRootAvailable() else false
-        val daemonRunning = if (rootOk) RootShell.isTrackerdRunning() else false
-        val rssKb = if (daemonRunning) RootShell.getTrackerdRssKb() else null
+        val daemonRunning = if (rootOk) RootShell.isTodaydRunning() else false
+        val rssKb = if (daemonRunning) RootShell.getTodaydRssKb() else null
         val bootScript = if (rootOk) RootShell.isBootScriptInstalled() else false
 
         val tier = when {
@@ -112,8 +112,8 @@ object PrivilegeManager {
             shizukuRunning = shizukuAlive,
             shizukuGranted = shizukuOk,
             rootGranted = rootOk,
-            trackerdRunning = daemonRunning,
-            trackerdRssKb = rssKb,
+            todaydRunning = daemonRunning,
+            todaydRssKb = rssKb,
             bootScriptInstalled = bootScript
         )
     }

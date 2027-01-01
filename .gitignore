@@ -19,8 +19,8 @@ captures/
 app/src/main/jniLibs/
 
 # Rust
-trackerd/target/
-trackerd/Cargo.lock
+todayd/target/
+todayd/Cargo.lock
 
 # OS / Misc
 .DS_Store

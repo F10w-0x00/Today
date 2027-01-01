@@ -34,13 +34,13 @@ class PowerEventReceiver : BroadcastReceiver() {
                     Intent.ACTION_MY_PACKAGE_REPLACED -> {
                         SyncJobService.ensureScheduled(app)
                         BatteryCollector.recordInstantSnapshot(app, app.repository)
-                        // If user enabled boot auto-start & su is available, verify trackerd is alive
+                        // If user enabled boot auto-start & su is available, verify todayd is alive
                         if (RootShell.isRootAvailable() &&
-                            RootShell.hasTrackerdBinary(app) &&
-                            !RootShell.isTrackerdRunning() &&
+                            RootShell.hasTodaydBinary(app) &&
+                            !RootShell.isTodaydRunning() &&
                             RootShell.isBootScriptInstalled()
                         ) {
-                            RootShell.startTrackerd(app)
+                            RootShell.startTodayd(app)
                         }
                     }
                 }

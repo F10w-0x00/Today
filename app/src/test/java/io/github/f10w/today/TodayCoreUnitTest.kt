@@ -26,7 +26,7 @@ class TodayCoreUnitTest {
         assertEquals(4215, BatteryNormalizer.normalizeVoltageMv(4_215_000))
         assertEquals(365, BatteryNormalizer.normalizeTempDc(36_500))
 
-        // Construct an exact 32-byte Rust `trackerd` record and verify Kotlin decode matches bit-for-bit
+        // Construct an exact 32-byte Rust `todayd` record and verify Kotlin decode matches bit-for-bit
         val raw = ByteArray(32)
         val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
         raw[0] = 0x54 // 'T'
@@ -44,7 +44,7 @@ class TodayCoreUnitTest {
         val crc = BatteryNormalizer.fnv1a32(raw, 0, 28)
         buf.putInt(28, crc)
 
-        val decoded = BatteryNormalizer.decodeTrackerdLog(raw)
+        val decoded = BatteryNormalizer.decodeTodaydLog(raw)
         assertEquals(1, decoded.size)
         val s = decoded[0]
         assertEquals(1_798_812_345_678L, s.tsMs)
@@ -58,7 +58,7 @@ class TodayCoreUnitTest {
 
         // Corrupt 1 byte -> must be rejected cleanly
         raw[12] = 84
-        assertTrue(BatteryNormalizer.decodeTrackerdLog(raw).isEmpty())
+        assertTrue(BatteryNormalizer.decodeTodaydLog(raw).isEmpty())
     }
 
     @Test

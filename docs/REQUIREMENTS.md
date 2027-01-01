@@ -47,7 +47,7 @@
 2. **无 Root / Shizuku / Root 三档无感分级策略**
    - **Tier 1（标准无 Root）**：默认 0 MB 后台常驻、无常驻通知；通过系统插拔充电广播 + 15 分钟低频 WorkManager 采样 + 打开 App 补录。
    - **Tier 2（Shizuku / ADB 一次性授权）**：仍为 0 MB 后台常驻、无常驻通知；按需解析系统自带 `dumpsys batterystats --history` 与统计摘要，拿到精确 1% 电量变化、亮息屏状态、每 App 唤醒与耗电归因。
-   - **Tier 3（Root 模式）**：运行纯 Rust 静态编译微型守护进程 `trackerd`（~1 MB RSS），监听 Linux 内核 `AF_NETLINK` (`power_supply`) 零轮询记录每次 1% 电量变化与充电期功率/温度，免疫国产 ROM 杀后台，无常驻通知。
+   - **Tier 3（Root 模式）**：运行纯 Rust 静态编译微型守护进程 `todayd`（~1 MB RSS），监听 Linux 内核 `AF_NETLINK` (`power_supply`) 零轮询记录每次 1% 电量变化与充电期功率/温度，免疫国产 ROM 杀后台，无常驻通知。
 3. **v1 范围收口、桌面小组件、视觉与保留策略**
    - **纳入 v1**：桌面小组件 Widget（静态 `RemoteViews`，不占本 App 常驻内存，展示今日时长/电量并可快捷勾选今日 Todo）。
    - **移入 v2**：精确 Activity 页面名追踪、通知到达次数统计、Todo 定时闹钟提醒。

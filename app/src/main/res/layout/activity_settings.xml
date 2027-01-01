@@ -118,7 +118,7 @@
                         android:textSize="13sp" />
 
                     <TextView
-                        android:id="@+id/tvTrackerdStatus"
+                        android:id="@+id/tvTodaydStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -126,12 +126,12 @@
                         android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnToggleTrackerd"
+                        android:id="@+id/btnToggleTodayd"
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="@string/start_trackerd" />
+                        android:text="@string/start_todayd" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchBootScript"

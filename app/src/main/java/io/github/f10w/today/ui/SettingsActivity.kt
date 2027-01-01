@@ -122,19 +122,19 @@ class SettingsActivity : AppCompatActivity() {
             cm.setPrimaryClip(ClipData.newPlainText("ADB Command", cmd))
             toast("已复制电脑授权命令，在电脑终端运行一次即可")
         }
-        binding.btnToggleTrackerd.setOnClickListener {
+        binding.btnToggleTodayd.setOnClickListener {
             uiScope.launch {
                 val snap = lastPriv
                 val ok = withContext(Dispatchers.IO) {
-                    if (snap?.trackerdRunning == true) {
-                        RootShell.stopTrackerd()
+                    if (snap?.todaydRunning == true) {
+                        RootShell.stopTodayd()
                     } else {
-                        RootShell.startTrackerd(this@SettingsActivity)
+                        RootShell.startTodayd(this@SettingsActivity)
                     }
                 }
                 toast(
                     if (ok) {
-                        if (snap?.trackerdRunning == true) "已停止高精度后台记录" else "已开启高精度后台记录"
+                        if (snap?.todaydRunning == true) "已停止高精度后台记录" else "已开启高精度后台记录"
                     } else {
                         "开启失败：需要已授权 Root 权限"
                     }
@@ -231,8 +231,8 @@ class SettingsActivity : AppCompatActivity() {
                 PrivilegeTier.STANDARD -> "标准模式（免 Root · 轻量省电）"
             }
             binding.tvTierSubtitle.text = when (snap.activeTier) {
-                PrivilegeTier.ROOT -> if (snap.trackerdRunning) {
-                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
+                PrivilegeTier.ROOT -> if (snap.todaydRunning) {
+                    val rss = snap.todaydRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
                     "超轻量后台正在运行（仅占 $rss 内存），会完整记录每次充电与耗电曲线"
                 } else {
                     "已检测到 Root 权限，点击下方开启高精度后台即可不漏记每次充放电变化"
@@ -258,17 +258,17 @@ class SettingsActivity : AppCompatActivity() {
                 "Root 高精度记录（可选）：未开启，仅限已 Root 手机"
             }
 
-            val hasBin = RootShell.hasTrackerdBinary(this@SettingsActivity)
-            binding.tvTrackerdStatus.text = when {
-                snap.trackerdRunning -> {
-                    val rss = snap.trackerdRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
+            val hasBin = RootShell.hasTodaydBinary(this@SettingsActivity)
+            binding.tvTodaydStatus.text = when {
+                snap.todaydRunning -> {
+                    val rss = snap.todaydRssKb?.let { Formatters.formatRssKb(it) } ?: "约 1 MB"
                     "高精度后台服务：运行中 ✓（约占 $rss 内存）"
                 }
                 !hasBin -> "高精度后台服务：当前安装包不包含此机型组件"
                 else -> "高精度后台服务：未开启"
             }
-            binding.btnToggleTrackerd.isEnabled = snap.rootGranted && hasBin
-            binding.btnToggleTrackerd.text = if (snap.trackerdRunning) "停止高精度后台" else "开启高精度后台"
+            binding.btnToggleTodayd.isEnabled = snap.rootGranted && hasBin
+            binding.btnToggleTodayd.text = if (snap.todaydRunning) "停止高精度后台" else "开启高精度后台"
 
             binding.switchBootScript.isEnabled = snap.rootGranted
             binding.switchBootScript.isChecked = snap.bootScriptInstalled

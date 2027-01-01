@@ -73,12 +73,12 @@ object BatteryCollector {
     }
 
     /**
-     * Tier 3 (Root): Atomically consumes binary records written by the Rust `trackerd` daemon
+     * Tier 3 (Root): Atomically consumes binary records written by the Rust `todayd` daemon
      * and persists them into SQLite.
      */
     fun ingestRustDaemonLog(repo: TodayRepository): Int {
-        val raw = RootShell.consumeTrackerdLogBytes() ?: return 0
-        val decoded = BatteryNormalizer.decodeTrackerdLog(raw)
+        val raw = RootShell.consumeTodaydLogBytes() ?: return 0
+        val decoded = BatteryNormalizer.decodeTodaydLog(raw)
         if (decoded.isEmpty()) return 0
         repo.saveBatterySamples(decoded)
         return decoded.size

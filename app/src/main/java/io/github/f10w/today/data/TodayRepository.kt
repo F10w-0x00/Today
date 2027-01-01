@@ -306,7 +306,7 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
 
     /**
      * Rebuilds charge/discharge cycle segments cleanly from the cycle preceding [fromTsMs]
-     * so out-of-order backfills (e.g. dumpsys batterystats or trackerd logs) never fragment cycles.
+     * so out-of-order backfills (e.g. dumpsys batterystats or todayd logs) never fragment cycles.
      */
     private fun rebuildCyclesFromLocked(db: SQLiteDatabase, fromTsMs: Long) {
         var anchorStartMs = 0L

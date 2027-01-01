@@ -6,15 +6,15 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Minimal zero-dependency `su` bridge for Tier 3 Root mode and the pure Rust `trackerd` daemon.
+ * Minimal zero-dependency `su` bridge for Tier 3 Root mode and the pure Rust `todayd` daemon.
  */
 object RootShell {
 
-    const val DATA_DIR = "/data/adb/today-tracker"
+    const val DATA_DIR = "/data/adb/todayd"
     const val LOG_PATH = "$DATA_DIR/events.bin"
     const val SNAP_PATH = "$DATA_DIR/events.snap"
-    const val PID_PATH = "$DATA_DIR/trackerd.pid"
-    const val BOOT_SCRIPT_PATH = "/data/adb/service.d/99-today-trackerd.sh"
+    const val PID_PATH = "$DATA_DIR/todayd.pid"
+    const val BOOT_SCRIPT_PATH = "/data/adb/service.d/99-todayd.sh"
 
     data class CmdResult(val exitCode: Int, val stdout: String, val stderr: String)
 
@@ -64,30 +64,30 @@ object RootShell {
         return r.exitCode == 0 && r.stdout.trim() == "0"
     }
 
-    fun trackerdBinaryPath(context: Context): String =
-        File(context.applicationInfo.nativeLibraryDir, "libtrackerd.so").absolutePath
+    fun todaydBinaryPath(context: Context): String =
+        File(context.applicationInfo.nativeLibraryDir, "libtodayd.so").absolutePath
 
-    fun hasTrackerdBinary(context: Context): Boolean =
-        File(trackerdBinaryPath(context)).exists()
+    fun hasTodaydBinary(context: Context): Boolean =
+        File(todaydBinaryPath(context)).exists()
 
-    fun getTrackerdPid(): Int? {
-        val r = exec("if [ -f $PID_PATH ]; then p=\$(cat $PID_PATH); if [ -n \"\$p\" ] && [ -d /proc/\$p ] && grep -qa trackerd /proc/\$p/cmdline 2>/dev/null; then echo \$p; fi; fi")
+    fun getTodaydPid(): Int? {
+        val r = exec("if [ -f $PID_PATH ]; then p=\$(cat $PID_PATH); if [ -n \"\$p\" ] && [ -d /proc/\$p ] && grep -qa todayd /proc/\$p/cmdline 2>/dev/null; then echo \$p; fi; fi")
         return if (r.exitCode == 0) r.stdout.trim().toIntOrNull() else null
     }
 
-    fun isTrackerdRunning(): Boolean = getTrackerdPid() != null
+    fun isTodaydRunning(): Boolean = getTodaydPid() != null
 
     /** Reads actual live VmRSS in KB from /proc/<pid>/status so user can verify ~1 MB footprint. */
-    fun getTrackerdRssKb(): Long? {
-        val pid = getTrackerdPid() ?: return null
+    fun getTodaydRssKb(): Long? {
+        val pid = getTodaydPid() ?: return null
         val r = exec("grep -m1 '^VmRSS:' /proc/$pid/status 2>/dev/null")
         if (r.exitCode != 0) return null
         val match = Regex("(\\d+)").find(r.stdout) ?: return null
         return match.groupValues[1].toLongOrNull()
     }
 
-    fun startTrackerd(context: Context): Boolean {
-        val bin = trackerdBinaryPath(context)
+    fun startTodayd(context: Context): Boolean {
+        val bin = todaydBinaryPath(context)
         if (!File(bin).exists()) return false
         val cmd = """
             mkdir -p $DATA_DIR && chmod 755 $DATA_DIR
@@ -103,16 +103,16 @@ object RootShell {
         return res.exitCode == 0 && res.stdout.trim().toIntOrNull() != null
     }
 
-    fun stopTrackerd(): Boolean {
+    fun stopTodayd(): Boolean {
         val r = exec("if [ -f $PID_PATH ]; then kill \$(cat $PID_PATH) 2>/dev/null; rm -f $PID_PATH; fi; echo ok")
         return r.exitCode == 0
     }
 
     /**
      * Atomically moves `events.bin` -> `events.snap`, streams its bytes, and removes `events.snap`.
-     * Because `trackerd` uses short O_APPEND opens per event, zero records are ever lost during rotation.
+     * Because `todayd` uses short O_APPEND opens per event, zero records are ever lost during rotation.
      */
-    fun consumeTrackerdLogBytes(): ByteArray? {
+    fun consumeTodaydLogBytes(): ByteArray? {
         val cmd = """
             if [ -f $LOG_PATH.old ]; then
                 cat $LOG_PATH.old
@@ -149,12 +149,12 @@ object RootShell {
         val pkg = context.packageName
         val script = """
             #!/system/bin/sh
-            # Auto-start Today ultra-low-memory Rust battery daemon (trackerd)
+            # Auto-start Today ultra-low-memory Rust battery daemon (todayd)
             until [ "${'$'}(getprop sys.boot_completed)" = "1" ]; do sleep 2; done
             APK_PATH=${'$'}(pm path $pkg 2>/dev/null | head -n1 | cut -d: -f2)
             [ -z "${'$'}APK_PATH" ] && exit 0
             APP_DIR=${'$'}(dirname "${'$'}APK_PATH")
-            BIN=${'$'}(find "${'$'}APP_DIR/lib" -name libtrackerd.so 2>/dev/null | head -n1)
+            BIN=${'$'}(find "${'$'}APP_DIR/lib" -name libtodayd.so 2>/dev/null | head -n1)
             [ ! -x "${'$'}BIN" ] && exit 0
             mkdir -p $DATA_DIR && chmod 755 $DATA_DIR
             nohup "${'$'}BIN" --log $LOG_PATH --pid $PID_PATH --charge-interval 15 >/dev/null 2>&1 &

@@ -1,4 +1,4 @@
-//! `trackerd`: Ultra-low-memory (~1 MB RSS) event-driven root battery daemon for Today.
+//! `todayd`: Ultra-low-memory (~1 MB RSS) event-driven root battery daemon for Today.
 //!
 //! Architecture:
 //! - Listens to Linux `AF_NETLINK` (`NETLINK_KOBJECT_UEVENT`) for zero-polling
@@ -28,9 +28,9 @@ use logfmt::{BatteryRecord, BatteryStatus, TriggerReason};
 use netlink::UeventSocket;
 use sysfs::SysfsProbe;
 
-const VERSION_STR: &str = "trackerd 0.1.0";
-const DEFAULT_LOG_PATH: &str = "/data/adb/today-tracker/events.bin";
-const DEFAULT_PID_PATH: &str = "/data/adb/today-tracker/trackerd.pid";
+const VERSION_STR: &str = "todayd 0.2.1";
+const DEFAULT_LOG_PATH: &str = "/data/adb/todayd/events.bin";
+const DEFAULT_PID_PATH: &str = "/data/adb/todayd/todayd.pid";
 const DEFAULT_CHARGE_INTERVAL_SECS: u64 = 15;
 const MIN_SAME_STATE_DISCHARGE_GAP_MS: i64 = 60_000;
 const MIN_SAME_STATE_CHARGE_GAP_MS: i64 = 10_000;
@@ -224,7 +224,7 @@ fn main() {
                 std::process::exit(0);
             }
             None => {
-                eprintln!("trackerd: unable to read battery sysfs");
+                eprintln!("todayd: unable to read battery sysfs");
                 std::process::exit(1);
             }
         }
@@ -241,7 +241,7 @@ fn main() {
     let uevent = match UeventSocket::open() {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("trackerd: failed to open netlink socket: {}", e);
+            eprintln!("todayd: failed to open netlink socket: {}", e);
             std::process::exit(2);
         }
     };
