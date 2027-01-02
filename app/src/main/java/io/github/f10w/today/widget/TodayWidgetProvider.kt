@@ -25,16 +25,14 @@ import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.notification.TodoStatusBarNotifier
 import io.github.f10w.today.ui.Formatters
 import io.github.f10w.today.ui.MainActivity
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
- * Full-Width Editorial Bento AppWidget (runs in launcher process, 0 MB resident RAM).
- * - Top strip: Editorial day number + month/weekday + progress pill + refresh & 1-tap '+' quick-add.
- * - Center hero: Full-width interactive circular-checkbox Todo checklist (never squeezed by a side rail).
- * - Bottom twin Monet capsules: Left 24h micro-sparkline + screen time | Right battery + live ETA.
+ * Zero-Redundancy Editorial Desktop Widget (runs in launcher process, 0 MB resident RAM).
+ * Follows Apple HIG WidgetKit & Things 3 restraint:
+ * - Never duplicates OS clock/date or shows nagging '0/1' badges.
+ * - Lets full-width interactive Todo items dominate with generous whitespace.
+ * - Anchors a single borderless whisper footer: 24h rhythm + screen time (left) | battery + ETA (right).
  */
 class TodayWidgetProvider : AppWidgetProvider() {
 
@@ -110,33 +108,29 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_today)
 
-            // 1. Top Editorial Date Anchor
-            val localDate = LocalDate.now()
-            val locale = Locale.getDefault()
-            val dayStr = String.format(Locale.US, "%02d", localDate.dayOfMonth)
-            val monthWeekStr = if (locale.language == "zh") {
-                localDate.format(DateTimeFormatter.ofPattern("M月 · E", locale))
-            } else {
-                localDate.format(DateTimeFormatter.ofPattern("MMM · EEE", locale))
-            }
-            views.setTextViewText(R.id.widget_day_num, dayStr)
-            views.setTextViewText(R.id.widget_month_week, monthWeekStr)
-
-            // 2. Todo Progress Pill
+            // 1. Contextual Progress: stay silent when 0/1..0/3; show quietly once progress starts or >= 4 items
             val activeTodos = dash.todos.filter { it.rolledOutToDay == null }
             val doneCount = activeTodos.count { it.isDone }
             val allDone = activeTodos.isNotEmpty() && doneCount == activeTodos.size
-            val badgeText = if (allDone) "✓ $doneCount/${activeTodos.size}" else "$doneCount/${activeTodos.size}"
-            views.setTextViewText(R.id.widget_todo_count, badgeText)
-            views.setTextColor(
-                R.id.widget_todo_count,
-                ContextCompat.getColor(
-                    context,
-                    if (allDone) R.color.widget_green else R.color.widget_text_accent
+            val showCount = activeTodos.isNotEmpty() && (doneCount > 0 || activeTodos.size >= 4)
+            if (showCount) {
+                views.setViewVisibility(R.id.widget_todo_count, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.widget_todo_count,
+                    if (allDone) "✓ $doneCount/${activeTodos.size}" else "$doneCount/${activeTodos.size}"
                 )
-            )
+                views.setTextColor(
+                    R.id.widget_todo_count,
+                    ContextCompat.getColor(
+                        context,
+                        if (allDone) R.color.widget_green else R.color.widget_text_accent
+                    )
+                )
+            } else {
+                views.setViewVisibility(R.id.widget_todo_count, View.GONE)
+            }
 
-            // 3. Bottom Left Capsule: 24h Rhythm Micro-Sparkline + Screen Time
+            // 2. Borderless Footer Left: 24h Rhythm Micro-Sparkline + Screen Time
             if (compactWidth) {
                 views.setViewVisibility(R.id.widget_sparkline, View.GONE)
             } else {
@@ -153,7 +147,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewText(R.id.widget_screen_time, Formatters.formatDurationShort(dash.summary.screenOnMs))
 
-            // 4. Bottom Right Capsule: Battery Vector Icon + % + Compact Live ETA
+            // 3. Borderless Footer Right: Battery Vector Icon + % + Compact Live ETA
             val isCharging = liveBat != null && BatteryConst.isChargingLike(liveBat.status)
             val batText = liveBat?.let { "${it.level}%" } ?: "--%"
             val batIconRes = if (isCharging) R.drawable.ic_widget_battery_charging else R.drawable.ic_widget_battery
@@ -174,7 +168,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     BatteryEtaMode.CHARGE_TO_100 ->
                         eta.remainingMs?.let { "· ${Formatters.formatEtaDurationShort(it)}满" }
                     BatteryEtaMode.DISCHARGE_TO_20 ->
-                        eta.remainingMs?.let { "· 余${Formatters.formatEtaDurationShort(it)}" }
+                        eta.remainingMs?.let { "· 至20% ${Formatters.formatEtaDurationShort(it)}" }
                     BatteryEtaMode.ALREADY_FULL -> "· 已满"
                     BatteryEtaMode.BELOW_20 -> "· 偏低"
                     null -> null
@@ -187,7 +181,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_battery_eta, View.GONE)
             }
 
-            // 5. Targeted Click Actions
+            // 4. Targeted Click Actions
             val openTodoIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_TODO)
@@ -226,14 +220,6 @@ class TodayWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_btn_add, quickAddPi)
             views.setOnClickPendingIntent(R.id.widget_empty, quickAddPi)
 
-            val refreshIntent = Intent(context, TodayWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH
-            }
-            val refreshPi = PendingIntent.getBroadcast(
-                context, 13, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshPi)
-
             // RemoteViewsService for full-width scrollable Todo list
             val svcIntent = Intent(context, TodayWidgetService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -258,7 +244,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
         /**
          * Renders a crisp 12-bar (2-hour bucket) micro-sparkline showing today's usage rhythm.
-         * Tiny transient bitmap (~12 KB), zero resident memory overhead.
+         * Tiny transient bitmap (~10 KB), zero resident memory overhead.
          */
         private fun renderSparklineBitmap(
             hourlyMs: LongArray,
@@ -266,8 +252,8 @@ class TodayWidgetProvider : AppWidgetProvider() {
             barColor: Int,
             idleColor: Int
         ): Bitmap {
-            val w = 120
-            val h = 36
+            val w = 108
+            val h = 32
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
 
@@ -279,16 +265,16 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             val slotW = w / 12f
-            val barW = slotW * 0.56f
+            val barW = slotW * 0.54f
             val radius = barW / 2f
             val rect = RectF()
 
             for (i in 0 until 12) {
                 val frac = (buckets[i].toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
                 val barH = if (buckets[i] > 0L) {
-                    maxOf(8f, frac * (h - 4f))
+                    maxOf(7f, frac * (h - 4f))
                 } else {
-                    5f
+                    4f
                 }
                 val cx = i * slotW + slotW / 2f
                 rect.set(cx - barW / 2f, h - barH, cx + barW / 2f, h.toFloat())

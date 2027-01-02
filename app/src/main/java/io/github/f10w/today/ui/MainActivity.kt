@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             Toast.makeText(this, "未授予通知权限，可在系统设置中开启", Toast.LENGTH_SHORT).show()
         }
-        updateStatusBarPinHint()
+        updateTodoMetaRowVisibility()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -157,7 +157,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         updatePermissionBanner()
-        updateStatusBarPinHint()
+        updateTodoMetaRowVisibility()
         syncAndReload(forceDeep = false)
     }
 
@@ -237,7 +237,7 @@ class MainActivity : AppCompatActivity() {
                 uiScope.launch(Dispatchers.IO) {
                     TodoStatusBarNotifier.sync(this@MainActivity, app.repository)
                 }
-                updateStatusBarPinHint()
+                updateTodoMetaRowVisibility()
             }
         }
 
@@ -266,11 +266,16 @@ class MainActivity : AppCompatActivity() {
         tv.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
     }
 
-    private fun updateStatusBarPinHint() {
-        val needsPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    private fun needsStatusBarPrompt(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             app.repository.isStatusBarTodoEnabled() &&
             !TodoStatusBarNotifier.hasNotificationPermission(this)
-        binding.btnPinStatusBar.visibility = if (needsPrompt) View.VISIBLE else View.GONE
+
+    private fun updateTodoMetaRowVisibility() {
+        val showPin = needsStatusBarPrompt()
+        binding.btnPinStatusBar.visibility = if (showPin) View.VISIBLE else View.GONE
+        val showProgress = binding.tvTodoProgress.visibility == View.VISIBLE
+        binding.rowTodoMeta.visibility = if (showPin || showProgress) View.VISIBLE else View.GONE
     }
 
     private fun resolvePrimaryColor(): Int =
@@ -456,8 +461,9 @@ class MainActivity : AppCompatActivity() {
         binding.pillOverlayTemp.setOnClickListener { selectOverlay(BatteryCurveView.OverlayMetric.TEMP_C) }
         updateOverlayPills()
 
+        // Dynamic scrub header: serene '电量趋势' at rest, live point details only on touch
         binding.batteryCurve.onSampleSelected = { sample ->
-            showBatteryReadout(sample)
+            showBatteryScrubHeader(sample)
         }
 
         binding.panelBatteryEta.setOnClickListener {
@@ -497,7 +503,7 @@ class MainActivity : AppCompatActivity() {
             BatteryEtaMode.CHARGE_TO_100 -> {
                 val rem = eta.remainingMs?.let { Formatters.formatEtaDuration(it) } ?: "--"
                 val clock = eta.estimatedAtMs?.let { Formatters.formatEtaClock(it) } ?: "--"
-                lines.add("当前目标：充至 100%（约 $rem，预计 $clock）")
+                lines.add("目标：充至 100%（约 $rem，预计 $clock）")
                 eta.secPerPct?.let {
                     lines.add(String.format(Locale.US, "综合充电速率：约 %.1f 分钟/1%%", it / 60.0))
                 }
@@ -505,13 +511,23 @@ class MainActivity : AppCompatActivity() {
             BatteryEtaMode.DISCHARGE_TO_20 -> {
                 val rem = eta.remainingMs?.let { Formatters.formatEtaDuration(it) } ?: "--"
                 val clock = eta.estimatedAtMs?.let { Formatters.formatEtaClock(it) } ?: "--"
-                lines.add("当前目标：降至 20%（约 $rem，预计 $clock）")
+                lines.add("目标：降至 20%（约 $rem，预计 $clock）")
                 eta.ratePerHourPct?.let {
                     lines.add(String.format(Locale.US, "综合耗电速率：约 %.1f%%/小时", it))
                 }
             }
             BatteryEtaMode.ALREADY_FULL -> lines.add("当前状态：已充满 (100%)")
             BatteryEtaMode.BELOW_20 -> lines.add("当前状态：已低于 20% (${eta.currentLevel}%)")
+        }
+
+        // Reveal live electrical diagnostics progressively on tap
+        val live = lastLiveBattery
+        if (live != null) {
+            val hwParts = ArrayList<String>(3)
+            live.voltageMv?.let { hwParts.add(String.format(Locale.US, "电压 %.2fV", it / 1000.0)) }
+            live.tempDc?.let { hwParts.add("温度 ${Formatters.formatTempC(it)}") }
+            live.currentUa?.let { hwParts.add(String.format(Locale.US, "%d mA", abs(it) / 1000)) }
+            if (hwParts.isNotEmpty()) lines.add("实时读数：${hwParts.joinToString(" · ")}")
         }
 
         val statusText = when (eta.confidence) {
@@ -524,7 +540,7 @@ class MainActivity : AppCompatActivity() {
         lines.add(
             String.format(
                 Locale.US,
-                "已学习分段：%d · 闭环回验：%d 次 · 修正系数 ×%.2f",
+                "已学习分段：%d · 闭环回验：%d 次 · 修正 ×%.2f",
                 eta.learnedSamples,
                 eta.verifiedPredictions,
                 eta.biasFactor
@@ -679,24 +695,15 @@ class MainActivity : AppCompatActivity() {
 
         renderEditorialDateHeader(data.dayKey)
         binding.btnNextDay.isEnabled = data.dayKey < today
-        binding.btnNextDay.alpha = if (data.dayKey < today) 1.0f else 0.28f
+        binding.btnNextDay.alpha = if (data.dayKey < today) 1.0f else 0.22f
         binding.btnJumpToday.visibility = if (isToday) View.GONE else View.VISIBLE
 
-        // ---- Page 1: Things 3 Calm Todo + Editorial Micro-Visual Bento ----
+        // ---- Page 1: Zero-Chrome Calm Todo + 3-Beat Glance Bento ----
         val activeTodos = data.todos.filter { it.rolledOutToDay == null }
         val doneTodos = activeTodos.count { it.isDone }
-        val pendingTodos = activeTodos.size - doneTodos
+        val showProgress = activeTodos.isNotEmpty() && (doneTodos > 0 || activeTodos.size >= 4)
 
-        binding.segTodo.text = if (pendingTodos > 0) {
-            "${getString(R.string.nav_todo)} $pendingTodos"
-        } else {
-            getString(R.string.nav_todo)
-        }
-
-        if (activeTodos.isEmpty()) {
-            binding.tvTodoProgress.visibility = View.GONE
-            binding.pbTodoProgress.visibility = View.GONE
-        } else {
+        if (showProgress) {
             binding.tvTodoProgress.visibility = View.VISIBLE
             binding.pbTodoProgress.visibility = View.VISIBLE
             val pct = ((doneTodos * 100) / activeTodos.size).coerceIn(0, 100)
@@ -707,7 +714,12 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.todo_progress_fmt, doneTodos, activeTodos.size)
             }
             binding.tvTodoProgress.setTextColor(if (doneTodos == activeTodos.size) greenColor else primaryColor)
+        } else {
+            binding.tvTodoProgress.visibility = View.GONE
+            binding.pbTodoProgress.visibility = View.GONE
         }
+        updateTodoMetaRowVisibility()
+
         todoAdapter.submit(data.todos)
         binding.tvTodoEmpty.visibility = if (data.todos.isEmpty()) View.VISIBLE else View.GONE
 
@@ -724,24 +736,21 @@ class MainActivity : AppCompatActivity() {
                 isLow -> coralColor
                 else -> primaryColor
             }
-            binding.tvQuickBatLabel.text = when {
-                isCharging -> "充电中"
-                isLow -> "电量偏低"
-                else -> getString(R.string.nav_battery)
-            }
-            binding.tvQuickBatLabel.setTextColor(if (isCharging || isLow) accentColor else mutedColor)
-
-            binding.ivQuickBattery.setImageResource(
-                if (isCharging) R.drawable.ic_battery_charging else R.drawable.ic_battery
-            )
-            ImageViewCompat.setImageTintList(binding.ivQuickBattery, ColorStateList.valueOf(accentColor))
-
             binding.tvQuickBattery.text = "${liveBat.level}%"
+
             val wattage = liveBat.powerMw?.takeIf { abs(it) >= 100 }?.let { Formatters.formatPowerW(it) }
-            if (wattage != null) {
+            if (isCharging && wattage != null) {
                 binding.tvQuickBatteryMeta.visibility = View.VISIBLE
-                binding.tvQuickBatteryMeta.text = wattage
-                binding.tvQuickBatteryMeta.setTextColor(if (isCharging) greenColor else mutedColor)
+                binding.tvQuickBatteryMeta.text = "充电 $wattage"
+                binding.tvQuickBatteryMeta.setTextColor(greenColor)
+            } else if (isCharging) {
+                binding.tvQuickBatteryMeta.visibility = View.VISIBLE
+                binding.tvQuickBatteryMeta.text = "充电中"
+                binding.tvQuickBatteryMeta.setTextColor(greenColor)
+            } else if (isLow) {
+                binding.tvQuickBatteryMeta.visibility = View.VISIBLE
+                binding.tvQuickBatteryMeta.text = "偏低"
+                binding.tvQuickBatteryMeta.setTextColor(coralColor)
             } else {
                 binding.tvQuickBatteryMeta.visibility = View.GONE
             }
@@ -752,27 +761,12 @@ class MainActivity : AppCompatActivity() {
                     eta.remainingMs?.let { "约 ${Formatters.formatEtaDurationShort(it)} 充满" } ?: "正在充电"
                 BatteryEtaMode.DISCHARGE_TO_20 ->
                     eta.remainingMs?.let { "至20% 约 ${Formatters.formatEtaDurationShort(it)}" } ?: "使用中"
-                BatteryEtaMode.ALREADY_FULL -> {
-                    val temp = liveBat.tempDc?.let { " · ${Formatters.formatTempC(it)}" } ?: ""
-                    "已充满$temp"
-                }
-                BatteryEtaMode.BELOW_20 -> {
-                    val temp = liveBat.tempDc?.let { " · ${Formatters.formatTempC(it)}" } ?: ""
-                    "建议充电$temp"
-                }
-                null -> {
-                    val subParts = ArrayList<String>(2)
-                    liveBat.powerMw?.let { Formatters.formatPowerFriendly(it) }?.let { subParts.add(it) }
-                    liveBat.tempDc?.let { Formatters.formatTempC(it) }?.let { subParts.add(it) }
-                    subParts.joinToString(" · ").ifEmpty { "--" }
-                }
+                BatteryEtaMode.ALREADY_FULL -> "已充满"
+                BatteryEtaMode.BELOW_20 -> "建议充电"
+                null -> liveBat.tempDc?.let { Formatters.formatTempC(it) } ?: "--"
             }
             binding.quickBatBar.setState(liveBat.level, accentColor, show20PctMarker = true)
         } else {
-            binding.tvQuickBatLabel.text = getString(R.string.metric_battery_past)
-            binding.tvQuickBatLabel.setTextColor(mutedColor)
-            binding.ivQuickBattery.setImageResource(R.drawable.ic_battery)
-            ImageViewCompat.setImageTintList(binding.ivQuickBattery, ColorStateList.valueOf(primaryColor))
             binding.tvQuickBatteryMeta.visibility = View.GONE
             val drained = data.summary.totalDrainedPct
             binding.tvQuickBattery.text = when {
@@ -784,12 +778,12 @@ class MainActivity : AppCompatActivity() {
             binding.tvQuickPower.text = if (data.summary.totalChargedPct > 0) {
                 "充电 +${data.summary.totalChargedPct}%"
             } else {
-                "历史电量"
+                "当日电量"
             }
             binding.quickBatBar.setState(drained.coerceIn(0, 100), primaryColor, show20PctMarker = false)
         }
 
-        // ---- Page 2: Apple Screen Time + OffScreen Usage View ----
+        // ---- Page 2: Pure Restrained Screen Time View ----
         binding.tvUsageHero.text = screenStr
 
         val yestMs = data.yesterdaySummary?.screenOnMs ?: 0L
@@ -818,8 +812,6 @@ class MainActivity : AppCompatActivity() {
             binding.tvUsageDelta.visibility = View.GONE
         }
 
-        binding.tvMetricUnlocks.text = "${data.summary.unlockCount}次"
-        binding.tvMetricAppCount.text = "${data.topApps.size}个"
         var peakHour = -1
         var peakMs = 0L
         for (h in data.hourlyUsageMs.indices) {
@@ -828,11 +820,12 @@ class MainActivity : AppCompatActivity() {
                 peakHour = h
             }
         }
-        binding.tvMetricPeakHour.text = if (peakHour >= 0 && peakMs > 0L) {
-            String.format(Locale.US, "%02d时", peakHour)
-        } else {
-            "--"
+        val usageSubParts = ArrayList<String>(2)
+        usageSubParts.add("解锁 ${data.summary.unlockCount}次")
+        if (peakHour >= 0 && peakMs >= 5L * 60_000L) {
+            usageSubParts.add(String.format(Locale.US, "高峰 %02d时", peakHour))
         }
+        binding.tvUsageSub.text = usageSubParts.joinToString(" · ")
 
         binding.hourlyChart.setData(data.hourlyUsageMs)
         binding.tvHourlyReadout.visibility = View.GONE
@@ -843,12 +836,10 @@ class MainActivity : AppCompatActivity() {
             totalMs = data.summary.screenOnMs,
             labels = data.cachedAppLabels
         )
-        binding.tvAppsCount.visibility = if (data.topApps.isNotEmpty()) View.VISIBLE else View.GONE
-        binding.tvAppsCount.text = "${data.topApps.size}"
         binding.tvAppsEmpty.visibility = if (data.topApps.isEmpty()) View.VISIBLE else View.GONE
         binding.btnToggleAllApps.visibility = if (appAdapter.hasMoreThanCollapsed()) View.VISIBLE else View.GONE
 
-        // ---- Page 3: Apple Battery + Oura Telemetry + Self-Calibrating ETA ----
+        // ---- Page 3: Pure Restrained Battery + Progressive Disclosure ----
         if (isToday && liveBat != null) {
             val isCharging = BatteryConst.isChargingLike(liveBat.status)
             val isLow = !isCharging && liveBat.level <= 20
@@ -872,15 +863,10 @@ class MainActivity : AppCompatActivity() {
 
             binding.heroBatteryBar.setState(liveBat.level, accentColor, show20PctMarker = true)
 
-            binding.tvBatStat1Lbl.text = getString(R.string.metric_temp)
-            binding.tvBatStat1Val.text = liveBat.tempDc?.let { Formatters.formatTempC(it) } ?: "--"
+            renderBatteryEtaPanel(data.batteryEta, primaryColor, greenColor, coralColor)
 
-            binding.tvBatStat2Lbl.text = getString(R.string.metric_voltage)
-            binding.tvBatStat2Val.text = liveBat.voltageMv?.let {
-                String.format(Locale.US, "%.2fV", it / 1000.0)
-            } ?: "--"
-
-            binding.tvBatStat3Lbl.text = getString(R.string.metric_day_flow)
+            val footerParts = ArrayList<String>(2)
+            liveBat.tempDc?.let { footerParts.add(Formatters.formatTempC(it)) }
             val flow = buildString {
                 if (data.summary.totalChargedPct > 0) append("+${data.summary.totalChargedPct}%")
                 if (data.summary.totalDrainedPct > 0) {
@@ -888,9 +874,13 @@ class MainActivity : AppCompatActivity() {
                     append("-${data.summary.totalDrainedPct}%")
                 }
             }
-            binding.tvBatStat3Val.text = flow.ifEmpty { "--" }
-
-            renderBatteryEtaPanel(data.batteryEta, primaryColor, greenColor, coralColor)
+            if (flow.isNotEmpty()) footerParts.add("今日 $flow")
+            if (footerParts.isNotEmpty()) {
+                binding.tvBatFooter.visibility = View.VISIBLE
+                binding.tvBatFooter.text = footerParts.joinToString(" · ")
+            } else {
+                binding.tvBatFooter.visibility = View.GONE
+            }
         } else {
             val drained = data.summary.totalDrainedPct
             val charged = data.summary.totalChargedPct
@@ -902,14 +892,16 @@ class MainActivity : AppCompatActivity() {
             binding.heroBatteryBar.setState(drained.coerceIn(0, 100), primaryColor, show20PctMarker = false)
             binding.panelBatteryEta.visibility = View.GONE
 
-            binding.tvBatStat1Lbl.text = getString(R.string.metric_day_charge)
-            binding.tvBatStat1Val.text = if (charged > 0) "+${charged}%" else "--"
-
-            binding.tvBatStat2Lbl.text = getString(R.string.metric_battery_past)
-            binding.tvBatStat2Val.text = if (drained > 0) "-${drained}%" else "--"
-
-            binding.tvBatStat3Lbl.text = getString(R.string.metric_cycles)
-            binding.tvBatStat3Val.text = "${data.recentCycles.size}次"
+            val footerParts = ArrayList<String>(3)
+            if (charged > 0) footerParts.add("充电 +${charged}%")
+            if (drained > 0) footerParts.add("耗电 -${drained}%")
+            if (data.recentCycles.isNotEmpty()) footerParts.add("${data.recentCycles.size}次循环")
+            if (footerParts.isNotEmpty()) {
+                binding.tvBatFooter.visibility = View.VISIBLE
+                binding.tvBatFooter.text = footerParts.joinToString(" · ")
+            } else {
+                binding.tvBatFooter.visibility = View.GONE
+            }
         }
 
         renderBatteryCard(data)
@@ -933,32 +925,26 @@ class MainActivity : AppCompatActivity() {
                 ImageViewCompat.setImageTintList(binding.ivBatEta, ColorStateList.valueOf(greenColor))
                 val dur = eta.remainingMs?.let { Formatters.formatEtaDuration(it) } ?: "--"
                 binding.tvBatEtaTitle.text = "充至 100% · 约 $dur"
-                val subParts = ArrayList<String>(2)
-                eta.estimatedAtMs?.let { subParts.add("预计 ${Formatters.formatEtaClock(it)}") }
-                eta.secPerPct?.let { subParts.add(String.format(Locale.US, "约 %.1f分/1%%", it / 60.0)) }
-                binding.tvBatEtaSub.text = subParts.joinToString(" · ")
+                binding.tvBatEtaSub.text = eta.estimatedAtMs?.let { "预计 ${Formatters.formatEtaClock(it)}" } ?: "正在充电"
             }
             BatteryEtaMode.DISCHARGE_TO_20 -> {
                 binding.ivBatEta.setImageResource(R.drawable.ic_eta_clock)
                 ImageViewCompat.setImageTintList(binding.ivBatEta, ColorStateList.valueOf(primaryColor))
                 val dur = eta.remainingMs?.let { Formatters.formatEtaDuration(it) } ?: "--"
                 binding.tvBatEtaTitle.text = "降至 20% · 约 $dur"
-                val subParts = ArrayList<String>(2)
-                eta.estimatedAtMs?.let { subParts.add("预计 ${Formatters.formatEtaClock(it)}") }
-                eta.ratePerHourPct?.let { subParts.add(String.format(Locale.US, "约 %.1f%%/时", it)) }
-                binding.tvBatEtaSub.text = subParts.joinToString(" · ")
+                binding.tvBatEtaSub.text = eta.estimatedAtMs?.let { "预计 ${Formatters.formatEtaClock(it)}" } ?: "使用中"
             }
             BatteryEtaMode.ALREADY_FULL -> {
                 binding.ivBatEta.setImageResource(R.drawable.ic_battery_charging)
                 ImageViewCompat.setImageTintList(binding.ivBatEta, ColorStateList.valueOf(greenColor))
-                binding.tvBatEtaTitle.text = "已充满 · 100%"
-                binding.tvBatEtaSub.text = "估算容量约 ${eta.effectiveCapacityMah} mAh"
+                binding.tvBatEtaTitle.text = "已充满"
+                binding.tvBatEtaSub.text = "点此查看电池估算详情"
             }
             BatteryEtaMode.BELOW_20 -> {
                 binding.ivBatEta.setImageResource(R.drawable.ic_battery)
                 ImageViewCompat.setImageTintList(binding.ivBatEta, ColorStateList.valueOf(coralColor))
                 binding.tvBatEtaTitle.text = "已低于 20% · 建议充电"
-                binding.tvBatEtaSub.text = "当前 ${eta.currentLevel}% · 估算容量约 ${eta.effectiveCapacityMah} mAh"
+                binding.tvBatEtaSub.text = "点此查看电池估算详情"
             }
         }
 
@@ -972,6 +958,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderBatteryCard(data: DayDashboardData?) {
         if (data == null) return
+        // Reset curve header to serene default until user actively scrubs
+        showBatteryScrubHeader(null)
         if (!batteryCycleMode) {
             binding.rvCycles.visibility = View.GONE
             binding.tvCycleSummary.visibility = View.GONE
@@ -988,9 +976,6 @@ class MainActivity : AppCompatActivity() {
                 forecastEndTsMs = forecastTs,
                 forecastEndLevel = forecastLvl
             )
-            val fallbackSample = data.dayBatterySamples.lastOrNull()
-                ?: if (data.dayKey == DayKey.today()) lastLiveBattery else null
-            showBatteryReadout(fallbackSample)
         } else {
             val cycles = data.recentCycles
             binding.rvCycles.visibility = if (cycles.isEmpty()) View.GONE else View.VISIBLE
@@ -998,7 +983,6 @@ class MainActivity : AppCompatActivity() {
             if (cycles.isEmpty()) {
                 binding.tvCycleSummary.text = getString(R.string.no_cycles_yet)
                 binding.batteryCurve.setData(emptyList(), DayKey.startOfDayMs(data.dayKey), DayKey.endOfDayMs(data.dayKey), currentOverlay)
-                showBatteryReadout(null)
                 return
             }
             val activeCycle = cycles.firstOrNull { it.id == selectedCycleId } ?: cycles.first()
@@ -1034,29 +1018,30 @@ class MainActivity : AppCompatActivity() {
             }
             cycle.peakTempDc?.let { parts.add(Formatters.formatTempC(it)) }
             binding.tvCycleSummary.text = parts.joinToString(" · ")
-            showBatteryReadout(pts.lastOrNull())
         }
     }
 
-    private fun showBatteryReadout(sample: BatterySample?) {
+    private fun showBatteryScrubHeader(sample: BatterySample?) {
         if (sample == null) {
-            binding.tvBatteryReadout.visibility = View.GONE
+            binding.tvCurveHeader.text = getString(R.string.section_curve)
+            binding.tvCurveHeader.setTextColor(
+                resolveAttrColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF6D788A.toInt())
+            )
             return
         }
         val parts = ArrayList<String>(4)
         parts.add(Formatters.formatTimeHm(sample.tsMs))
-        val levelText = when {
-            sample.status == BatteryConst.STATUS_CHARGING -> "充电 ${sample.level}%"
-            sample.status == BatteryConst.STATUS_FULL -> "已满 ${sample.level}%"
-            else -> "${sample.level}%"
-        }
-        parts.add(levelText)
-        val powerText = sample.powerMw?.let { Formatters.formatPowerFriendly(it) }
-            ?: sample.currentUa?.let { Formatters.formatCurrentFriendly(it) }
-        if (powerText != null) parts.add(powerText)
+        parts.add(
+            when (sample.status) {
+                BatteryConst.STATUS_CHARGING -> "充电 ${sample.level}%"
+                BatteryConst.STATUS_FULL -> "已满 ${sample.level}%"
+                else -> "${sample.level}%"
+            }
+        )
+        sample.powerMw?.let { Formatters.formatPowerFriendly(it) }?.let { parts.add(it) }
         sample.tempDc?.let { parts.add(Formatters.formatTempC(it)) }
-        binding.tvBatteryReadout.text = parts.joinToString(" · ")
-        binding.tvBatteryReadout.visibility = View.VISIBLE
+        binding.tvCurveHeader.text = parts.joinToString(" · ")
+        binding.tvCurveHeader.setTextColor(resolvePrimaryColor())
     }
 
     companion object {

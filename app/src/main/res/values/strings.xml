@@ -16,19 +16,8 @@
     <string name="usage_permission_hint">开启应用使用权限后即可统计每日用机</string>
     <string name="grant_now">去开启</string>
 
-    <string name="metric_screen_time">屏幕使用时间</string>
-    <string name="metric_unlocks">解锁次数</string>
-    <string name="metric_active_apps">活跃应用</string>
-    <string name="metric_peak_hour">高峰时段</string>
-    <string name="metric_battery_now">电量</string>
     <string name="metric_battery_past">耗电</string>
-    <string name="metric_temp">温度</string>
-    <string name="metric_voltage">电压</string>
-    <string name="metric_day_flow">今日充放</string>
-    <string name="metric_day_charge">今日充电</string>
-    <string name="metric_cycles">循环记录</string>
 
-    <string name="section_daily_todo">今日清单</string>
     <string name="todo_progress_fmt">%1$d / %2$d</string>
     <string name="todo_all_done">已完成 %1$d / %2$d</string>
     <string name="add_todo_hint">添加待办…</string>
@@ -39,11 +28,8 @@
     <string name="edit_todo">编辑待办</string>
     <string name="save">保存</string>
     <string name="delete">删除</string>
-    <string name="drag_reorder">拖动排序</string>
     <string name="pin_status_bar_cta">状态栏</string>
 
-    <string name="section_hourly">24小时节律</string>
-    <string name="section_app_usage">应用明细</string>
     <string name="empty_apps_hint">暂无使用记录</string>
     <string name="expand_all_apps">展开全部应用</string>
     <string name="collapse_apps">收起</string>
@@ -52,15 +38,12 @@
     <string name="battery_mode_daily">按天</string>
     <string name="battery_mode_cycle">循环</string>
     <string name="no_cycles_yet">暂无循环记录</string>
-    <string name="legend_charge">充电</string>
-    <string name="legend_screen_on">亮屏</string>
-    <string name="legend_standby">待机</string>
     <string name="overlay_none">电量</string>
     <string name="overlay_power">功率</string>
     <string name="overlay_current">电流</string>
     <string name="overlay_temp">温度</string>
 
-    <string name="eta_dialog_title">充放电推测与校准</string>
+    <string name="eta_dialog_title">充放电推测与详情</string>
     <string name="eta_reset_btn">重置校准</string>
     <string name="eta_reset_done">已重置校准数据</string>
     <string name="eta_ok_btn">知道了</string>
@@ -71,15 +54,18 @@
     <string name="notif_channel_todo_name">状态栏待办</string>
     <string name="notif_channel_todo_desc">静默展示今日未完成待办，零后台常驻</string>
     <string name="notif_todo_empty_title">今日暂无待办</string>
-    <string name="notif_todo_empty_sub">点此添加今天要做的事</string>
-    <string name="notif_todo_all_done_title">✓ 今日待办已全部完成</string>
+    <string name="notif_todo_empty_sub">点此添加</string>
+    <string name="notif_todo_all_done_title">今日待办已全部完成</string>
     <string name="notif_todo_all_done_sub">已完成 %1$d/%2$d 项</string>
+    <string name="notif_todo_only_one">今日仅剩 1 项</string>
     <string name="notif_todo_one_left">仅剩 1 项 · 已完成 %1$d/%2$d</string>
-    <string name="notif_todo_more_left">另有 %1$d 项待办 · 已完成 %2$d/%3$d</string>
+    <string name="notif_todo_more_only">还有 %1$d 项待办</string>
+    <string name="notif_todo_more_left">还有 %1$d 项 · 已完成 %2$d/%3$d</string>
     <string name="notif_todo_big_title">今日待办 · %1$d/%2$d</string>
-    <string name="notif_todo_overflow">还有 %1$d 项未展示</string>
-    <string name="notif_action_done_top">完成首项</string>
-    <string name="notif_action_add">添加待办</string>
+    <string name="notif_todo_big_title_pending">今日待办 · 剩余 %1$d 项</string>
+    <string name="notif_todo_overflow">另有 %1$d 项</string>
+    <string name="notif_action_done_top">完成</string>
+    <string name="notif_action_add">添加</string>
 
     <string name="section_mode">权限与模式</string>
     <string name="perm_usage">应用使用权限</string>
@@ -113,9 +99,6 @@
     <string name="export_json">导出 JSON</string>
     <string name="export_csv">导出 CSV</string>
 
-    <string name="widget_header_todo">今日待办</string>
-    <string name="widget_empty_todo">暂无待办</string>
-    <string name="widget_empty_cta">今日暂无待办 · 点 ＋ 添加</string>
-    <string name="widget_refresh">刷新</string>
+    <string name="widget_empty_cta">暂无待办 · 点 ＋ 添加</string>
     <string name="widget_add">新增待办</string>
 </resources>

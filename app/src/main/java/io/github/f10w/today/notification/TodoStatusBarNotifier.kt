@@ -126,15 +126,21 @@ object TodoStatusBarNotifier {
             }
             else -> {
                 val top = pending.first()
-                val title = "○ ${top.title}"
-                val sub = if (pending.size == 1) {
-                    appCtx.getString(R.string.notif_todo_one_left, doneCount, active.size)
-                } else {
-                    appCtx.getString(R.string.notif_todo_more_left, pending.size - 1, doneCount, active.size)
+                val title = top.title
+                val sub = when {
+                    pending.size == 1 && doneCount == 0 -> appCtx.getString(R.string.notif_todo_only_one)
+                    pending.size == 1 -> appCtx.getString(R.string.notif_todo_one_left, doneCount, active.size)
+                    doneCount == 0 -> appCtx.getString(R.string.notif_todo_more_only, pending.size - 1)
+                    else -> appCtx.getString(R.string.notif_todo_more_left, pending.size - 1, doneCount, active.size)
                 }
 
+                val inboxTitle = if (doneCount > 0) {
+                    appCtx.getString(R.string.notif_todo_big_title, doneCount, active.size)
+                } else {
+                    appCtx.getString(R.string.notif_todo_big_title_pending, pending.size)
+                }
                 val inbox = NotificationCompat.InboxStyle()
-                    .setBigContentTitle(appCtx.getString(R.string.notif_todo_big_title, doneCount, active.size))
+                    .setBigContentTitle(inboxTitle)
                 for (item in pending.take(6)) {
                     inbox.addLine("○ ${item.title}")
                 }

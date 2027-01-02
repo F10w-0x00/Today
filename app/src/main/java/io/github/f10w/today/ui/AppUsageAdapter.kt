@@ -85,13 +85,10 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         b.tvDuration.text = Formatters.formatDuration(item.foregroundMs)
 
         val share = ((item.foregroundMs * 100L) / totalScreenMs).toInt().coerceIn(0, 100)
-        val subParts = ArrayList<String>(5)
+        val subParts = ArrayList<String>(3)
         if (meta.isUninstalled) subParts.add("已卸载")
         if (item.launchCount > 0) subParts.add("${item.launchCount}次")
         if (share > 0) subParts.add("$share%")
-        val traffic = item.rxBytes + item.txBytes
-        if (traffic >= 1024L * 1024L) subParts.add(Formatters.formatBytes(traffic))
-        if (item.estPowerMah >= 5.0) subParts.add(String.format(Locale.US, "%.0f mAh", item.estPowerMah))
         b.tvSubMeta.text = subParts.joinToString(" · ")
         b.tvSubMeta.visibility = if (subParts.isEmpty()) View.GONE else View.VISIBLE
 

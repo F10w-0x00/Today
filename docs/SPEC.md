@@ -40,11 +40,11 @@
 ```mermaid
 flowchart TD
     subgraph App["Today Android App（关闭即释放 -> 0 MB）"]
-        UI["MainActivity（单行杂志风日期头 + 三段胶囊切换：待办 / 用机 / 电量 + 莫奈动态取色）"]
+        UI["MainActivity（克制零冗余杂志风三页：待办 / 用机 / 电量 + 按需渐进披露 + 莫奈取色）"]
         CHARTS["自绘 Canvas：HourlyUsageChartView + BatteryCurveView（渐变+预测尾段）+ MiniSparklineView + BatteryLevelBarView"]
         ETA["BatteryEstimator（内置离线自校准充至100% / 降至20% 预测引擎）"]
         TODO["Daily Todo（圆形勾选/滑删撤销/长按拖拽/状态栏静默待办卡片）"]
-        WIDGET["TodayWidgetProvider（全宽杂志风 Bento 小部件 · 莫奈自适应）"]
+        WIDGET["TodayWidgetProvider（零冗余极简全宽小部件 · 莫奈自适应）"]
         DB["TodayDbHelper（原生 SQLite WAL v3）"]
         UI --> CHARTS
         UI --> ETA
