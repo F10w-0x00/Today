@@ -40,11 +40,11 @@
 ```mermaid
 flowchart TD
     subgraph App["Today Android App（关闭即释放 -> 0 MB）"]
-        UI["MainActivity（按日期统一联动主页）"]
+        UI["MainActivity（共享日期栏 + 底栏三页：待办 / 应用 / 电量）"]
         CHARTS["自绘 Canvas：HourlyUsageChartView + BatteryCurveView"]
         TODO["Daily Todo（新增/勾选/拖拽/跨天顺延）"]
         WIDGET["TodayWidgetProvider（桌面 RemoteViews）"]
-        DB["TodayDbHelper（原生 SQLite WAL）"]
+        DB["TodayDbHelper（原生 SQLite WAL v2）"]
         UI --> CHARTS
         UI --> TODO
         UI --> DB
@@ -112,6 +112,7 @@ Android 设备在 `/sys/class/power_supply/battery/current_now` 与 `BatteryMana
 - `battery_cycles`：按每次插拔自动分段的充放电循环表（起止时间、起止电量、亮屏时长、均功率 mW、峰值温度）。
 - `battery_samples`：电池曲线点位表（`ts_ms`, `day_key`, `cycle_id`, `level`, `status`, `screen_on`, `current_ua`, `voltage_mv`, `temp_dc`, `source`，默认保留 90 天）。
 - `todos`：每日 Todo 表（`title`, `target_day`, `origin_day`, `is_done`, `sort_order`, `created_ms`, `completed_ms`, `rollover_enabled`，永久保留）。
+- `app_labels`：已观测应用名缓存表（`package_name`, `label`），确保应用卸载后历史记录仍保留清晰可读名称并配合中性占位图标展示。
 - `meta_kv`：轻量元数据表（增量同步游标、数据保留天数、主题偏好、顺延开关、权限配置等）。
 
 ---

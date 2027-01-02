@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="36"
+    android:viewportHeight="36">
+    <!-- Soft neutral rounded badge that adapts cleanly to light, dark, and AMOLED themes -->
+    <path
+        android:fillColor="#268A94A6"
+        android:pathData="M10,2h16c4.42,0 8,3.58 8,8v16c0,4.42 -3.58,8 -8,8h-16c-4.42,0 -8,-3.58 -8,-8v-16c0,-4.42 3.58,-8 8,-8z" />
+    <!-- Minimal neutral package cube outline indicating an uninstalled/missing app -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,9.5 L25.5,13.6 L25.5,22.4 L18,26.5 L10.5,22.4 L10.5,13.6 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#8A94A6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.5,13.6 L18,17.7 L25.5,13.6 M18,17.7 L18,26.5"
+        android:strokeWidth="1.6"
+        android:strokeColor="#8A94A6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

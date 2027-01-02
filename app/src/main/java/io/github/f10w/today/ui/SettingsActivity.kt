@@ -94,7 +94,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshPrivilegeStatus()
+        refreshPrivilegeStatus(forceFreshRoot = true)
     }
 
     override fun onDestroy() {
@@ -123,6 +123,22 @@ class SettingsActivity : AppCompatActivity() {
             cm.setPrimaryClip(ClipData.newPlainText("ADB", cmd))
             toast("已复制 ADB 命令")
         }
+        binding.btnRequestRoot.setOnClickListener {
+            binding.btnRequestRoot.isEnabled = false
+            uiScope.launch {
+                val probe = withContext(Dispatchers.IO) {
+                    RootShell.probeRoot(forceFresh = true, timeoutSec = 20L)
+                }
+                when (probe.status) {
+                    RootShell.RootStatus.GRANTED -> toast("已获取 Root 权限")
+                    RootShell.RootStatus.TIMEOUT -> toast("等待 Root 授权超时，请重试")
+                    RootShell.RootStatus.DENIED -> toast("Root 被拒绝，请在 Root 管理器中允许 Today")
+                    RootShell.RootStatus.NO_SU_FOUND -> toast("未检测到 su，如使用 KernelSU / APatch 请先在管理器中授权 Today")
+                }
+                binding.btnRequestRoot.isEnabled = true
+                refreshPrivilegeStatus(forceFreshRoot = false)
+            }
+        }
         binding.switchTodayd.setOnCheckedChangeListener { btn, isChecked ->
             if (!btn.isPressed) return@setOnCheckedChangeListener
             uiScope.launch {
@@ -130,8 +146,8 @@ class SettingsActivity : AppCompatActivity() {
                     if (isChecked) RootShell.startTodayd(this@SettingsActivity)
                     else RootShell.stopTodayd()
                 }
-                if (!ok) toast("需要 Root 权限")
-                refreshPrivilegeStatus()
+                if (!ok) toast(if (isChecked) "启动失败，请检查 Root 权限" else "停止失败")
+                refreshPrivilegeStatus(forceFreshRoot = false)
             }
         }
         binding.switchBootScript.setOnCheckedChangeListener { btn, isChecked ->
@@ -204,10 +220,15 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnExportCsv.setOnClickListener { exportCsvLauncher.launch("today_export_$stamp.csv") }
     }
 
-    private fun refreshPrivilegeStatus() {
+    private fun refreshPrivilegeStatus(forceFreshRoot: Boolean = false) {
         uiScope.launch {
             val snap = withContext(Dispatchers.IO) {
-                PrivilegeManager.inspect(this@SettingsActivity, probeRoot = true)
+                PrivilegeManager.inspect(
+                    context = this@SettingsActivity,
+                    probeRoot = true,
+                    forceFreshRoot = forceFreshRoot,
+                    rootTimeoutSec = 10L
+                )
             }
             lastPriv = snap
 
@@ -229,14 +250,22 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnRequestShizuku.isEnabled = !shizukuOrAdbOk
 
             val hasBin = RootShell.hasTodaydBinary(this@SettingsActivity)
-            binding.tvTodaydMeta.text = when {
-                snap.todaydRunning -> snap.todaydRssKb?.let { Formatters.formatRssKb(it) } ?: "~1 MB"
-                !snap.rootGranted -> "未 Root"
-                !hasBin -> "无原生组件"
-                else -> ""
+            if (snap.rootGranted) {
+                binding.btnRequestRoot.visibility = View.GONE
+                binding.switchTodayd.visibility = View.VISIBLE
+                binding.switchTodayd.isEnabled = hasBin
+                binding.switchTodayd.isChecked = snap.todaydRunning
+                binding.tvTodaydMeta.text = when {
+                    snap.todaydRunning -> snap.todaydRssKb?.let { Formatters.formatRssKb(it) } ?: "~1 MB"
+                    !hasBin -> "无原生组件"
+                    else -> ""
+                }
+            } else {
+                binding.switchTodayd.visibility = View.GONE
+                binding.btnRequestRoot.visibility = View.VISIBLE
+                binding.btnRequestRoot.isEnabled = true
+                binding.tvTodaydMeta.text = ""
             }
-            binding.switchTodayd.isEnabled = snap.rootGranted && hasBin
-            binding.switchTodayd.isChecked = snap.todaydRunning
 
             binding.rowBootScript.visibility = if (snap.rootGranted) View.VISIBLE else View.GONE
             binding.switchBootScript.isEnabled = snap.rootGranted

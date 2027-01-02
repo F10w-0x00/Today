@@ -1,6 +1,7 @@
 package io.github.f10w.today.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.util.LruCache
 import android.view.LayoutInflater
@@ -16,14 +17,19 @@ import java.util.Locale
 
 class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.VH>() {
 
-    private data class AppMeta(val label: String, val icon: Drawable?)
+    private data class AppMeta(
+        val label: String,
+        val icon: Drawable?,
+        val isUninstalled: Boolean
+    )
 
     private val pm = context.packageManager
-    private val defaultIcon = ContextCompat.getDrawable(context, R.drawable.ic_launcher_today)
-    private val metaCache = LruCache<String, AppMeta>(64)
+    private val uninstalledIcon = ContextCompat.getDrawable(context, R.drawable.ic_app_uninstalled)
+    private val metaCache = LruCache<String, AppMeta>(96)
 
     private var allItems: List<DailyAppStat> = emptyList()
     private var sessionsByPkg: Map<String, List<AppSession>> = emptyMap()
+    private var cachedLabels: Map<String, String> = emptyMap()
     private var totalScreenMs: Long = 1L
     private var expandedPkg: String? = null
     private var showAll: Boolean = false
@@ -32,10 +38,15 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         items: List<DailyAppStat>,
         sessions: Map<String, List<AppSession>>,
         totalMs: Long,
+        labels: Map<String, String> = emptyMap(),
         expandAll: Boolean = showAll
     ) {
         allItems = items
         sessionsByPkg = sessions
+        if (labels != cachedLabels) {
+            cachedLabels = labels
+            metaCache.evictAll()
+        }
         totalScreenMs = maxOf(totalMs, items.maxOfOrNull { it.foregroundMs } ?: 1L, 1L)
         showAll = expandAll
         notifyDataSetChanged()
@@ -62,12 +73,20 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         val meta = resolveMeta(item.packageName)
         val b = holder.binding
 
-        b.ivIcon.setImageDrawable(meta.icon ?: defaultIcon)
+        if (meta.icon != null) {
+            b.ivIcon.setImageDrawable(meta.icon)
+            b.ivIcon.alpha = 1.0f
+        } else {
+            b.ivIcon.setImageDrawable(uninstalledIcon)
+            b.ivIcon.alpha = 0.85f
+        }
         b.tvAppName.text = meta.label
+        b.tvAppName.alpha = if (meta.isUninstalled) 0.72f else 1.0f
         b.tvDuration.text = Formatters.formatDuration(item.foregroundMs)
 
         val share = ((item.foregroundMs * 100L) / totalScreenMs).toInt().coerceIn(0, 100)
-        val subParts = ArrayList<String>(4)
+        val subParts = ArrayList<String>(5)
+        if (meta.isUninstalled) subParts.add("已卸载")
         if (item.launchCount > 0) subParts.add("${item.launchCount}次")
         if (share > 0) subParts.add("$share%")
         val traffic = item.rxBytes + item.txBytes
@@ -84,6 +103,9 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         b.layoutDetails.visibility = if (isExpanded) View.VISIBLE else View.GONE
         if (isExpanded) {
             val detailLines = ArrayList<String>()
+            if (meta.isUninstalled) {
+                detailLines.add(item.packageName)
+            }
             val totalTraffic = item.rxBytes + item.txBytes
             if (totalTraffic > 0L) {
                 detailLines.add("↓ ${Formatters.formatBytes(item.rxBytes)}  ↑ ${Formatters.formatBytes(item.txBytes)}")
@@ -128,11 +150,29 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
         val meta = try {
             val ai = pm.getApplicationInfo(pkg, 0)
             AppMeta(
-                label = pm.getApplicationLabel(ai)?.toString() ?: pkg,
-                icon = pm.getApplicationIcon(ai)
+                label = pm.getApplicationLabel(ai)?.toString() ?: fallbackPackageLabel(pkg),
+                icon = pm.getApplicationIcon(ai),
+                isUninstalled = false
             )
         } catch (_: Throwable) {
-            AppMeta(label = pkg.substringAfterLast('.'), icon = null)
+            // Try MATCH_UNINSTALLED_PACKAGES for archived/kept-data apps before marking gone
+            val archived = runCatching {
+                @Suppress("DEPRECATION")
+                val ai = pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+                AppMeta(
+                    label = pm.getApplicationLabel(ai)?.toString()
+                        ?: cachedLabels[pkg]
+                        ?: fallbackPackageLabel(pkg),
+                    icon = if (ai.icon != 0) runCatching { pm.getApplicationIcon(ai) }.getOrNull() else null,
+                    isUninstalled = true
+                )
+            }.getOrNull()
+
+            archived ?: AppMeta(
+                label = cachedLabels[pkg] ?: fallbackPackageLabel(pkg),
+                icon = null,
+                isUninstalled = true
+            )
         }
         metaCache.put(pkg, meta)
         return meta
@@ -141,6 +181,17 @@ class AppUsageAdapter(context: Context) : RecyclerView.Adapter<AppUsageAdapter.V
     class VH(val binding: ItemAppUsageBinding) : RecyclerView.ViewHolder(binding.root)
 
     companion object {
-        private const val COLLAPSED_LIMIT = 6
+        private const val COLLAPSED_LIMIT = 8
+        private val GENERIC_SEGMENTS = setOf("app", "android", "mobile", "client", "main", "release", "free", "pro", "lite", "cn", "global")
+
+        fun fallbackPackageLabel(pkg: String): String {
+            val parts = pkg.split('.').filter { it.isNotBlank() }
+            if (parts.isEmpty()) return pkg
+            val last = parts.last()
+            if (parts.size >= 2 && last.lowercase(Locale.US) in GENERIC_SEGMENTS) {
+                return parts[parts.size - 2]
+            }
+            return last
+        }
     }
 }

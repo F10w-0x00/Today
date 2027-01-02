@@ -6,9 +6,12 @@ import io.github.f10w.today.collector.RawUsageEvent
 import io.github.f10w.today.collector.UsageCollector
 import io.github.f10w.today.data.BatteryConst
 import io.github.f10w.today.data.DayKey
+import io.github.f10w.today.privileged.RootShell
 import io.github.f10w.today.privileged.TodayShellService
+import io.github.f10w.today.ui.AppUsageAdapter
 import io.github.f10w.today.ui.Formatters
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -123,5 +126,19 @@ class TodayCoreUnitTest {
         assertEquals("耗电 1.9W", Formatters.formatPowerFriendly(-1_900))
         assertNull(Formatters.formatPowerFriendly(20))
         assertEquals("29.0℃", Formatters.formatTempC(290))
+    }
+
+    @Test
+    fun rootIdentityAndUninstalledPackageFallbackWorkReliably() {
+        assertTrue(RootShell.isRootIdentity("uid=0(root) gid=0(root) groups=0(root)"))
+        assertTrue(RootShell.isRootIdentity("WARNING: linker notice\n0\n"))
+        assertTrue(RootShell.isRootIdentity("0"))
+        assertFalse(RootShell.isRootIdentity("uid=10248(u0_a248) gid=10248(u0_a248)"))
+        assertFalse(RootShell.isRootIdentity("Permission denied"))
+        assertFalse(RootShell.isRootIdentity(""))
+
+        assertEquals("mygame", AppUsageAdapter.fallbackPackageLabel("com.studio.mygame.android"))
+        assertEquals("reader", AppUsageAdapter.fallbackPackageLabel("org.example.reader.app"))
+        assertEquals("telegram", AppUsageAdapter.fallbackPackageLabel("org.telegram"))
     }
 }

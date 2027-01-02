@@ -138,7 +138,7 @@
                         android:alpha="0.5"
                         android:background="?attr/colorOutlineVariant" />
 
-                    <!-- Row 3: Root Native Daemon Toggle -->
+                    <!-- Row 3: Root Native Daemon Toggle / Auth Action -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
@@ -163,10 +163,22 @@
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRequestRoot"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/action_grant_root"
+                            android:textSize="12.5sp"
+                            android:visibility="gone" />
+
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchTodayd"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" />
+                            android:layout_height="wrap_content"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <!-- Row 4: Boot Auto-Start (shown only when Root available) -->

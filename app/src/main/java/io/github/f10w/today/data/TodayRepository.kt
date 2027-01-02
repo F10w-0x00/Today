@@ -48,6 +48,45 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
     // App Usage Sessions & Daily Rollups
     // -------------------------------------------------------------------------
 
+    fun saveAppLabels(labels: Map<String, String>) {
+        if (labels.isEmpty()) return
+        val db = dbHelper.writableDatabase
+        db.beginTransactionNonExclusive()
+        try {
+            val stmt = db.compileStatement(
+                "INSERT OR REPLACE INTO app_labels (package_name, label) VALUES (?, ?)"
+            )
+            for ((pkg, label) in labels) {
+                if (pkg.isBlank() || label.isBlank()) continue
+                stmt.clearBindings()
+                stmt.bindString(1, pkg)
+                stmt.bindString(2, label)
+                stmt.executeInsert()
+            }
+            stmt.close()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun readAppLabelsLocked(db: SQLiteDatabase, packages: Collection<String>): Map<String, String> {
+        if (packages.isEmpty()) return emptyMap()
+        val result = HashMap<String, String>(packages.size)
+        for (chunk in packages.distinct().chunked(500)) {
+            val placeholders = chunk.joinToString(",") { "?" }
+            db.rawQuery(
+                "SELECT package_name, label FROM app_labels WHERE package_name IN ($placeholders)",
+                chunk.toTypedArray()
+            ).use { c ->
+                while (c.moveToNext()) {
+                    result[c.getString(0)] = c.getString(1)
+                }
+            }
+        }
+        return result
+    }
+
     fun saveUsageBatch(
         sessions: List<AppSession>,
         unlockDeltaByDay: Map<Int, Int>,
@@ -722,6 +761,7 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
         }
 
         val todos = getTodosForDay(dayKey)
+        val cachedLabels = readAppLabelsLocked(db, topApps.map { it.packageName })
         return DayDashboardData(
             dayKey = dayKey,
             summary = summary,
@@ -730,7 +770,8 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
             sessionsByPackage = sessionsByPkg,
             dayBatterySamples = batterySamples,
             recentCycles = recentCycles,
-            todos = todos
+            todos = todos,
+            cachedAppLabels = cachedLabels
         )
     }
 

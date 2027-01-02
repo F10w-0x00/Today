@@ -72,8 +72,32 @@ object UsageCollector {
             unlockDeltaByDay = parsed.unlocksByDay,
             screenOnOverrideByDay = parsed.screenOnMsByDay
         )
+        cacheInstalledLabels(context, repo, parsed.sessions)
         repo.setLastUsageSyncMs(now)
         return true
+    }
+
+    private fun cacheInstalledLabels(
+        context: Context,
+        repo: TodayRepository,
+        sessions: List<AppSession>
+    ) {
+        if (sessions.isEmpty()) return
+        val pm = context.packageManager
+        val labels = HashMap<String, String>()
+        for (pkg in sessions.asSequence().map { it.packageName }.distinct()) {
+            try {
+                val ai = pm.getApplicationInfo(pkg, 0)
+                val label = pm.getApplicationLabel(ai)?.toString()?.trim()
+                if (!label.isNullOrEmpty() && label != pkg) {
+                    labels[pkg] = label
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        if (labels.isNotEmpty()) {
+            repo.saveAppLabels(labels)
+        }
     }
 
     /**

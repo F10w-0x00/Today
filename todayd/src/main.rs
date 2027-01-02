@@ -28,7 +28,7 @@ use logfmt::{BatteryRecord, BatteryStatus, TriggerReason};
 use netlink::UeventSocket;
 use sysfs::SysfsProbe;
 
-const VERSION_STR: &str = "todayd 0.2.2";
+const VERSION_STR: &str = "todayd 0.2.3";
 const DEFAULT_LOG_PATH: &str = "/data/adb/todayd/events.bin";
 const DEFAULT_PID_PATH: &str = "/data/adb/todayd/todayd.pid";
 const DEFAULT_CHARGE_INTERVAL_SECS: u64 = 15;
@@ -47,6 +47,7 @@ struct Config {
     pid_path: PathBuf,
     charge_interval_secs: u64,
     once: bool,
+    daemon: bool,
 }
 
 fn parse_args() -> Config {
@@ -55,6 +56,7 @@ fn parse_args() -> Config {
         pid_path: PathBuf::from(DEFAULT_PID_PATH),
         charge_interval_secs: DEFAULT_CHARGE_INTERVAL_SECS,
         once: false,
+        daemon: false,
     };
 
     let mut args = env::args().skip(1);
@@ -65,6 +67,7 @@ fn parse_args() -> Config {
                 std::process::exit(0);
             }
             "--once" => cfg.once = true,
+            "--daemon" | "-d" => cfg.daemon = true,
             "--log" => {
                 if let Some(v) = args.next() {
                     cfg.log_path = PathBuf::from(v);
@@ -204,6 +207,37 @@ fn write_pid_file(path: &Path) {
     let _ = fs::write(path, format!("{}\n", pid));
 }
 
+/// Detaches into an independent session (double-fork + setsid + /dev/null stdio)
+/// so `su` can return immediately without hanging pipes or killing `todayd` on exit.
+fn daemonize() {
+    unsafe {
+        let pid1 = libc::fork();
+        if pid1 < 0 {
+            return;
+        }
+        if pid1 > 0 {
+            libc::_exit(0);
+        }
+        libc::setsid();
+        let pid2 = libc::fork();
+        if pid2 < 0 {
+            libc::_exit(1);
+        }
+        if pid2 > 0 {
+            libc::_exit(0);
+        }
+        let devnull = libc::open(b"/dev/null\0".as_ptr() as *const libc::c_char, libc::O_RDWR);
+        if devnull >= 0 {
+            libc::dup2(devnull, 0);
+            libc::dup2(devnull, 1);
+            libc::dup2(devnull, 2);
+            if devnull > 2 {
+                libc::close(devnull);
+            }
+        }
+    }
+}
+
 fn main() {
     let cfg = parse_args();
     let probe = SysfsProbe::discover();
@@ -228,6 +262,10 @@ fn main() {
                 std::process::exit(1);
             }
         }
+    }
+
+    if cfg.daemon {
+        daemonize();
     }
 
     unsafe {

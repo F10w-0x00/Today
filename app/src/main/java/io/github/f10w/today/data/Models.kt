@@ -153,5 +153,6 @@ data class DayDashboardData(
     val sessionsByPackage: Map<String, List<AppSession>>,
     val dayBatterySamples: List<BatterySample>,
     val recentCycles: List<BatteryCycle>,
-    val todos: List<TodoItem>
+    val todos: List<TodoItem>,
+    val cachedAppLabels: Map<String, String> = emptyMap()
 )

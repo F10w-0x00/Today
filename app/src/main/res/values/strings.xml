@@ -3,6 +3,10 @@
     <string name="app_name">Today</string>
     <string name="widget_name">Today</string>
 
+    <string name="nav_todo">待办</string>
+    <string name="nav_usage">应用</string>
+    <string name="nav_battery">电量</string>
+
     <string name="prev_day">前一天</string>
     <string name="next_day">后一天</string>
     <string name="jump_today">今天</string>
@@ -15,6 +19,8 @@
     <string name="metric_unlocks">解锁</string>
     <string name="metric_battery_now">电量</string>
     <string name="metric_battery_past">耗电</string>
+    <string name="metric_power_now">状态</string>
+    <string name="metric_battery_charged">充电</string>
 
     <string name="section_daily_todo">待办</string>
     <string name="todo_progress_fmt">%1$d / %2$d</string>
@@ -22,8 +28,6 @@
     <string name="add_todo_hint">添加待办…</string>
     <string name="add_btn">添加</string>
     <string name="empty_todo_hint">暂无待办</string>
-    <string name="expand_todos_fmt">更多 (%1$d)</string>
-    <string name="collapse_todos">收起</string>
     <string name="todo_deleted">已删除</string>
     <string name="undo">撤销</string>
     <string name="edit_todo">编辑待办</string>
@@ -31,12 +35,14 @@
     <string name="delete">删除</string>
     <string name="drag_reorder">拖动排序</string>
 
+    <string name="section_hourly">24小时</string>
     <string name="section_app_usage">应用</string>
     <string name="empty_apps_hint">暂无记录</string>
     <string name="expand_all_apps">全部应用</string>
     <string name="collapse_apps">收起</string>
 
     <string name="section_battery_curve">电量</string>
+    <string name="section_curve">曲线</string>
     <string name="battery_mode_daily">按天</string>
     <string name="battery_mode_cycle">单次</string>
     <string name="no_cycles_yet">暂无循环</string>
@@ -55,6 +61,7 @@
     <string name="perm_boot">开机自启</string>
     <string name="action_enable">开启</string>
     <string name="action_connect">连接</string>
+    <string name="action_grant_root">授权</string>
     <string name="status_enabled">已开启</string>
     <string name="copy_adb_cmd">复制 ADB 命令</string>
 

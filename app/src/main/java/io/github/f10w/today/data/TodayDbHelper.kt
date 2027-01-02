@@ -120,14 +120,32 @@ class TodayDbHelper(context: Context) :
             )
             """.trimIndent()
         )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS app_labels (
+                package_name TEXT PRIMARY KEY,
+                label TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Initial v1 schema; future schema migrations go here cleanly.
+        if (oldVersion < 2) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS app_labels (
+                    package_name TEXT PRIMARY KEY,
+                    label TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
     }
 
     companion object {
         const val DB_NAME = "today.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
     }
 }

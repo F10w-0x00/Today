@@ -32,6 +32,7 @@ data class PrivilegeSnapshot(
     val shizukuRunning: Boolean,
     val shizukuGranted: Boolean,
     val rootGranted: Boolean,
+    val rootStatus: RootShell.RootStatus,
     val todaydRunning: Boolean,
     val todaydRssKb: Long?,
     val bootScriptInstalled: Boolean
@@ -89,12 +90,22 @@ object PrivilegeManager {
         }
     }
 
-    fun inspect(context: Context, probeRoot: Boolean = true): PrivilegeSnapshot {
+    fun inspect(
+        context: Context,
+        probeRoot: Boolean = true,
+        forceFreshRoot: Boolean = false,
+        rootTimeoutSec: Long = 10L
+    ): PrivilegeSnapshot {
         val usage = hasUsageAccess(context)
         val adbDump = hasAdbDumpPermission(context)
         val shizukuAlive = isShizukuRunning()
         val shizukuOk = shizukuAlive && isShizukuGranted()
-        val rootOk = if (probeRoot) RootShell.isRootAvailable() else false
+        val rootProbe = if (probeRoot) {
+            RootShell.probeRoot(forceFresh = forceFreshRoot, timeoutSec = rootTimeoutSec)
+        } else {
+            RootShell.RootProbeResult(RootShell.RootStatus.NO_SU_FOUND)
+        }
+        val rootOk = rootProbe.granted
         val daemonRunning = if (rootOk) RootShell.isTodaydRunning() else false
         val rssKb = if (daemonRunning) RootShell.getTodaydRssKb() else null
         val bootScript = if (rootOk) RootShell.isBootScriptInstalled() else false
@@ -112,6 +123,7 @@ object PrivilegeManager {
             shizukuRunning = shizukuAlive,
             shizukuGranted = shizukuOk,
             rootGranted = rootOk,
+            rootStatus = rootProbe.status,
             todaydRunning = daemonRunning,
             todaydRssKb = rssKb,
             bootScriptInstalled = bootScript
