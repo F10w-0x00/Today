@@ -2,7 +2,6 @@ package io.github.f10w.today
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
-import com.google.android.material.color.DynamicColors
 import io.github.f10w.today.collector.SyncJobService
 import io.github.f10w.today.data.TodayDbHelper
 import io.github.f10w.today.data.TodayRepository
@@ -20,7 +19,6 @@ class TodayApp : Application() {
         repository = TodayRepository(dbHelper)
 
         applyThemeMode(repository.getThemeMode())
-        DynamicColors.applyToActivitiesIfAvailable(this)
 
         // Schedule lightweight zero-resident periodic JobScheduler sync.
         SyncJobService.ensureScheduled(this)

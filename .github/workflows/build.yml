@@ -58,7 +58,27 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Configure persistent Release signing keystore
+        env:
+          TODAY_KEYSTORE_BASE64: ${{ secrets.TODAY_KEYSTORE_BASE64 }}
+          TODAY_KEYSTORE_PASSWORD: ${{ secrets.TODAY_KEYSTORE_PASSWORD }}
+          TODAY_KEY_ALIAS: ${{ secrets.TODAY_KEY_ALIAS }}
+        run: |
+          if [ -n "$TODAY_KEYSTORE_BASE64" ]; then
+            KS_PATH="${RUNNER_TEMP}/today-release.p12"
+            printf '%s' "$TODAY_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KS_PATH"
+            keytool -list -keystore "$KS_PATH" -storetype PKCS12 -storepass "$TODAY_KEYSTORE_PASSWORD" -alias "$TODAY_KEY_ALIAS" >/dev/null
+            echo "TODAY_KEYSTORE_PATH=${KS_PATH}" >> "$GITHUB_ENV"
+            echo "PASS: Persistent release signing keystore verified."
+          else
+            echo "WARN: TODAY_KEYSTORE_BASE64 not configured; falling back to debug signing."
+          fi
+
       - name: Run Android JVM unit tests & build APKs
+        env:
+          TODAY_KEYSTORE_PASSWORD: ${{ secrets.TODAY_KEYSTORE_PASSWORD }}
+          TODAY_KEY_ALIAS: ${{ secrets.TODAY_KEY_ALIAS }}
+          TODAY_KEY_PASSWORD: ${{ secrets.TODAY_KEY_PASSWORD }}
         run: gradle testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
       - name: Verify Zero-Network Privacy Guarantee in Merged Manifest

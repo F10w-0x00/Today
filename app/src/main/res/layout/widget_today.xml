@@ -3,72 +3,205 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:orientation="horizontal"
+    android:padding="10dp">
 
+    <!-- Left Signature Editorial Date + Rhythm Sparkline + Micro Telemetry Rail -->
     <LinearLayout
-        android:id="@+id/widget_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:id="@+id/widget_left_panel"
+        android:layout_width="104dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_widget_panel"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="10dp">
 
         <TextView
-            android:id="@+id/widget_screen_time"
-            android:layout_width="0dp"
+            android:id="@+id/widget_day_num"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="亮屏 0m"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
+            android:text="01"
             android:textColor="@color/widget_text_primary"
-            android:textSize="13sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widget_battery"
+            android:id="@+id/widget_month_week"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="--%"
-            android:textColor="@color/widget_text_accent"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="1月 · 周五"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="10.5sp" />
+
+        <!-- Signature 24h Activity Rhythm Micro-Sparkline -->
+        <ImageView
+            android:id="@+id/widget_sparkline"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
 
         <TextView
-            android:id="@+id/widget_todo_count"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:text="Todo 0/0"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="11sp" />
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
-        <TextView
-            android:id="@+id/widget_btn_refresh"
-            android:layout_width="wrap_content"
+        <!-- Micro Screen Time -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="4dp"
-            android:text="↻"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="15sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_widget_phone" />
+
+            <TextView
+                android:id="@+id/widget_screen_time"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="0分"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Micro Battery -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_widget_battery" />
+
+            <TextView
+                android:id="@+id/widget_battery"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="--%"
+                android:textColor="@color/widget_green"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
-    <ListView
-        android:id="@+id/widget_todo_list"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+    <!-- Right Interactive Todo Checklist Panel -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="11dp"
         android:layout_weight="1"
-        android:divider="@null"
-        android:dividerHeight="2dp" />
+        android:orientation="vertical"
+        android:paddingTop="2dp"
+        android:paddingEnd="2dp">
 
-    <TextView
-        android:id="@+id/widget_empty"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:text="@string/widget_empty_todo"
-        android:textColor="@color/widget_text_secondary"
-        android:textSize="12sp"
-        android:visibility="gone" />
+        <LinearLayout
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_header_todo"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_todo_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_widget_pill"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="1.5dp"
+                android:text="0/0"
+                android:textColor="@color/widget_text_accent"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/widget_btn_refresh"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/widget_refresh"
+                android:padding="4dp"
+                android:src="@drawable/ic_widget_refresh" />
+
+            <ImageView
+                android:id="@+id/widget_btn_add"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/bg_widget_add_btn"
+                android:contentDescription="@string/widget_add"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_add" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="4dp"
+            android:background="@color/widget_divider"
+            android:contentDescription="@null" />
+
+        <ListView
+            android:id="@+id/widget_todo_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:divider="@null"
+            android:dividerHeight="0dp" />
+
+        <LinearLayout
+            android:id="@+id/widget_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_empty_cta"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.f10w.today"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.2.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -46,6 +46,9 @@ android {
         if (!keystorePath.isNullOrBlank()) {
             create("release") {
                 storeFile = file(keystorePath)
+                if (keystorePath.endsWith(".p12", ignoreCase = true)) {
+                    storeType = "PKCS12"
+                }
                 storePassword = System.getenv("TODAY_KEYSTORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("TODAY_KEY_ALIAS") ?: ""
                 keyPassword = System.getenv("TODAY_KEY_PASSWORD") ?: ""

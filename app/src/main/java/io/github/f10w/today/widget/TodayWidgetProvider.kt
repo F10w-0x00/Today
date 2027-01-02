@@ -6,18 +6,30 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.net.Uri
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import io.github.f10w.today.R
 import io.github.f10w.today.TodayApp
 import io.github.f10w.today.collector.BatteryCollector
+import io.github.f10w.today.collector.UsageCollector
 import io.github.f10w.today.data.BatteryConst
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.ui.Formatters
 import io.github.f10w.today.ui.MainActivity
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
- * Ultra-lightweight native RemoteViews AppWidget (runs in launcher process, 0 MB resident RAM).
+ * Editorial Dual-Column Bento AppWidget (runs in launcher process, 0 MB resident RAM).
+ * Left rail: Editorial day number + 24h activity rhythm sparkline + screen time & battery.
+ * Right pane: Interactive circular-checkbox Todo checklist + 1-tap quick-add button.
  */
 class TodayWidgetProvider : AppWidgetProvider() {
 
@@ -39,6 +51,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 }
             }
             ACTION_REFRESH -> {
+                UsageCollector.sync(app, app.repository)
                 BatteryCollector.recordInstantSnapshot(app, app.repository)
                 requestUpdate(context)
             }
@@ -71,35 +84,100 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_today)
 
-            val screenText = Formatters.formatDuration(dash.summary.screenOnMs)
+            // 1. Editorial Date Rail
+            val localDate = LocalDate.now()
+            val locale = Locale.getDefault()
+            val dayStr = String.format(Locale.US, "%02d", localDate.dayOfMonth)
+            val monthWeekStr = if (locale.language == "zh") {
+                localDate.format(DateTimeFormatter.ofPattern("M月 · E", locale))
+            } else {
+                localDate.format(DateTimeFormatter.ofPattern("MMM · EEE", locale))
+            }
+            views.setTextViewText(R.id.widget_day_num, dayStr)
+            views.setTextViewText(R.id.widget_month_week, monthWeekStr)
+
+            // 2. Signature 24h Activity Rhythm Micro-Sparkline (12 x 2h buckets)
+            val accentColor = ContextCompat.getColor(context, R.color.widget_text_accent)
+            val idleColor = (ContextCompat.getColor(context, R.color.widget_text_secondary) and 0x00FFFFFF) or 0x33000000
+            val sparkBmp = renderSparklineBitmap(
+                hourlyMs = dash.hourlyUsageMs,
+                activeBucket = LocalTime.now().hour / 2,
+                barColor = accentColor,
+                idleColor = idleColor
+            )
+            views.setImageViewBitmap(R.id.widget_sparkline, sparkBmp)
+
+            // 3. Micro Telemetry
+            val screenText = Formatters.formatDurationShort(dash.summary.screenOnMs)
             val batText = if (liveBat != null) {
                 val bolt = if (BatteryConst.isChargingLike(liveBat.status)) "⚡" else ""
                 "$bolt${liveBat.level}%"
             } else {
                 "--%"
             }
+            val batColor = when {
+                liveBat == null -> ContextCompat.getColor(context, R.color.widget_text_secondary)
+                BatteryConst.isChargingLike(liveBat.status) -> ContextCompat.getColor(context, R.color.widget_green)
+                liveBat.level <= 20 -> ContextCompat.getColor(context, R.color.widget_coral)
+                else -> ContextCompat.getColor(context, R.color.widget_text_primary)
+            }
+            views.setTextViewText(R.id.widget_screen_time, screenText)
+            views.setTextViewText(R.id.widget_battery, batText)
+            views.setTextColor(R.id.widget_battery, batColor)
+
+            // 4. Todo Progress Pill
             val activeTodos = dash.todos.filter { it.rolledOutToDay == null }
             val doneCount = activeTodos.count { it.isDone }
-
-            views.setTextViewText(R.id.widget_screen_time, "用机 $screenText")
-            views.setTextViewText(R.id.widget_battery, batText)
-            views.setTextViewText(R.id.widget_todo_count, "待办 $doneCount/${activeTodos.size}")
-
-            // Header click -> open MainActivity
-            val openIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val openPi = PendingIntent.getActivity(
-                context, 0, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val allDone = activeTodos.isNotEmpty() && doneCount == activeTodos.size
+            val badgeText = if (allDone) "✓ $doneCount/${activeTodos.size}" else "$doneCount/${activeTodos.size}"
+            views.setTextViewText(R.id.widget_todo_count, badgeText)
+            views.setTextColor(
+                R.id.widget_todo_count,
+                ContextCompat.getColor(
+                    context,
+                    if (allDone) R.color.widget_green else R.color.widget_text_accent
+                )
             )
-            views.setOnClickPendingIntent(R.id.widget_header, openPi)
+
+            // 5. Targeted Click Actions
+            // Left stats rail -> opens App Usage tab
+            val openUsageIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_USAGE)
+            }
+            val openUsagePi = PendingIntent.getActivity(
+                context, 10, openUsageIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_left_panel, openUsagePi)
+
+            // Right header -> opens Todo tab
+            val openTodoIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_TODO)
+            }
+            val openTodoPi = PendingIntent.getActivity(
+                context, 11, openTodoIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_header, openTodoPi)
+
+            // Quick '+' button & empty state -> opens Today directly focused on adding a Todo
+            val quickAddIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_INITIAL_TAB, MainActivity.TAB_TODO)
+                putExtra(MainActivity.EXTRA_FOCUS_ADD_TODO, true)
+            }
+            val quickAddPi = PendingIntent.getActivity(
+                context, 12, quickAddIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_btn_add, quickAddPi)
+            views.setOnClickPendingIntent(R.id.widget_empty, quickAddPi)
 
             // Refresh click
             val refreshIntent = Intent(context, TodayWidgetProvider::class.java).apply {
                 action = ACTION_REFRESH
             }
             val refreshPi = PendingIntent.getBroadcast(
-                context, 1, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                context, 13, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshPi)
 
@@ -111,19 +189,65 @@ class TodayWidgetProvider : AppWidgetProvider() {
             views.setRemoteAdapter(R.id.widget_todo_list, svcIntent)
             views.setEmptyView(R.id.widget_todo_list, R.id.widget_empty)
 
-            // Click template for individual Todo checkboxes
+            // Click template for toggling individual Todo rows
             val toggleTemplate = Intent(context, TodayWidgetProvider::class.java).apply {
                 action = ACTION_TOGGLE_TODO
             }
             val togglePi = PendingIntent.getBroadcast(
                 context,
-                2,
+                14,
                 toggleTemplate,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             views.setPendingIntentTemplate(R.id.widget_todo_list, togglePi)
 
             mgr.updateAppWidget(widgetId, views)
+        }
+
+        /**
+         * Renders a crisp 12-bar (2-hour bucket) micro-sparkline showing today's usage rhythm.
+         * Tiny transient bitmap (~34 KB), zero resident memory overhead.
+         */
+        private fun renderSparklineBitmap(
+            hourlyMs: LongArray,
+            activeBucket: Int,
+            barColor: Int,
+            idleColor: Int
+        ): Bitmap {
+            val w = 180
+            val h = 48
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+
+            val buckets = LongArray(12)
+            for (i in 0 until minOf(24, hourlyMs.size)) {
+                buckets[i / 2] += hourlyMs[i]
+            }
+            val maxVal = maxOf(buckets.maxOrNull() ?: 0L, 15L * 60L * 1000L)
+
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val slotW = w / 12f
+            val barW = slotW * 0.56f
+            val radius = barW / 2f
+            val rect = RectF()
+
+            for (i in 0 until 12) {
+                val frac = (buckets[i].toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
+                val barH = if (buckets[i] > 0L) {
+                    maxOf(10f, frac * (h - 6f))
+                } else {
+                    6f
+                }
+                val cx = i * slotW + slotW / 2f
+                rect.set(cx - barW / 2f, h - barH, cx + barW / 2f, h.toFloat())
+                paint.color = when {
+                    buckets[i] <= 0L -> idleColor
+                    i == activeBucket -> barColor
+                    else -> (barColor and 0x00FFFFFF) or 0xAA000000.toInt()
+                }
+                canvas.drawRoundRect(rect, radius, radius, paint)
+            }
+            return bmp
         }
     }
 }

@@ -3,13 +3,19 @@ package io.github.f10w.today.ui
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -51,7 +57,7 @@ class MainActivity : AppCompatActivity() {
 
     private var appliedThemeMode: String = TodayApp.THEME_SYSTEM
     private var selectedDayKey: Int = DayKey.today()
-    private var activeTabId: Int = R.id.nav_todo
+    private var activeTab: Int = TAB_TODO
     private var batteryCycleMode: Boolean = false
     private var selectedCycleId: Long? = null
     private var currentOverlay = BatteryCurveView.OverlayMetric.NONE
@@ -68,26 +74,23 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState != null) {
             selectedDayKey = savedInstanceState.getInt(STATE_DAY_KEY, DayKey.today())
-            activeTabId = savedInstanceState.getInt(STATE_TAB_ID, R.id.nav_todo)
+            activeTab = savedInstanceState.getInt(STATE_TAB, TAB_TODO)
+        } else {
+            activeTab = intent?.getIntExtra(EXTRA_INITIAL_TAB, TAB_TODO) ?: TAB_TODO
         }
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        // Prevent BottomNavigationView from double-applying bottom system bar insets.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav) { _, insets -> insets }
 
         SystemBars.applyEdgeToEdge(
             activity = this,
             themeMode = appliedThemeMode,
             rootView = binding.rootContainer,
             topInsetTarget = binding.topBar,
-            bottomInsetTarget = binding.swipeRefresh,
-            bottomNavContainer = binding.bottomNavContainer
+            bottomInsetTarget = binding.swipeRefresh
         )
 
-        setupHeader()
-        setupBottomNav()
+        setupHeaderAndTabs()
         setupTodoSection()
         setupUsageSection()
         setupBatterySection()
@@ -101,12 +104,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnGrantUsage.setOnClickListener {
             PrivilegeManager.openUsageAccessSettings(this)
         }
+
+        handleLaunchIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_DAY_KEY, selectedDayKey)
-        outState.putInt(STATE_TAB_ID, activeTabId)
+        outState.putInt(STATE_TAB, activeTab)
     }
 
     override fun onResume() {
@@ -125,7 +136,31 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun setupHeader() {
+    private fun handleLaunchIntent(launchIntent: Intent?) {
+        if (launchIntent == null) return
+        if (launchIntent.hasExtra(EXTRA_INITIAL_TAB)) {
+            selectTab(launchIntent.getIntExtra(EXTRA_INITIAL_TAB, TAB_TODO))
+        }
+        if (launchIntent.getBooleanExtra(EXTRA_FOCUS_ADD_TODO, false)) {
+            selectedDayKey = DayKey.today()
+            selectTab(TAB_TODO)
+            binding.etNewTodo.post {
+                binding.etNewTodo.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.etNewTodo, InputMethodManager.SHOW_IMPLICIT)
+            }
+            launchIntent.removeExtra(EXTRA_FOCUS_ADD_TODO)
+        }
+    }
+
+    private fun setupHeaderAndTabs() {
+        binding.tabTodo.setOnClickListener { selectTab(TAB_TODO) }
+        binding.tabUsage.setOnClickListener { selectTab(TAB_USAGE) }
+        binding.tabBattery.setOnClickListener { selectTab(TAB_BATTERY) }
+
+        binding.cardQuickUsage.setOnClickListener { selectTab(TAB_USAGE) }
+        binding.cardQuickBattery.setOnClickListener { selectTab(TAB_BATTERY) }
+
         binding.btnPrevDay.setOnClickListener {
             selectedDayKey = DayKey.shiftDays(selectedDayKey, -1)
             loadSelectedDayOnly()
@@ -141,7 +176,7 @@ class MainActivity : AppCompatActivity() {
             selectedDayKey = DayKey.today()
             loadSelectedDayOnly()
         }
-        binding.btnDatePicker.setOnClickListener {
+        val openPicker = View.OnClickListener {
             val d = DayKey.toLocalDate(selectedDayKey)
             val dlg = DatePickerDialog(
                 this,
@@ -157,33 +192,52 @@ class MainActivity : AppCompatActivity() {
             dlg.datePicker.maxDate = System.currentTimeMillis()
             dlg.show()
         }
+        binding.btnDatePicker.setOnClickListener(openPicker)
+        binding.tvDateLabel.setOnClickListener(openPicker)
+
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+
+        selectTab(activeTab)
     }
 
-    private fun setupBottomNav() {
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            selectTab(item.itemId)
-            true
-        }
-        binding.bottomNav.selectedItemId = activeTabId
-        selectTab(activeTabId)
-    }
-
-    private fun selectTab(tabId: Int) {
-        activeTabId = tabId
-        if (tabId != R.id.nav_todo) {
+    private fun selectTab(tab: Int) {
+        activeTab = tab
+        if (tab != TAB_TODO) {
             hideKeyboard()
         }
-        binding.scrollTodo.visibility = if (tabId == R.id.nav_todo) View.VISIBLE else View.GONE
-        binding.scrollUsage.visibility = if (tabId == R.id.nav_usage) View.VISIBLE else View.GONE
-        binding.scrollBattery.visibility = if (tabId == R.id.nav_battery) View.VISIBLE else View.GONE
+        binding.scrollTodo.visibility = if (tab == TAB_TODO) View.VISIBLE else View.GONE
+        binding.scrollUsage.visibility = if (tab == TAB_USAGE) View.VISIBLE else View.GONE
+        binding.scrollBattery.visibility = if (tab == TAB_BATTERY) View.VISIBLE else View.GONE
+
+        styleTab(binding.ivTabTodo, binding.tvTabTodo, tab == TAB_TODO)
+        styleTab(binding.ivTabUsage, binding.tvTabUsage, tab == TAB_USAGE)
+        styleTab(binding.ivTabBattery, binding.tvTabBattery, tab == TAB_BATTERY)
     }
 
-    private fun activeScrollView(): NestedScrollView = when (activeTabId) {
-        R.id.nav_usage -> binding.scrollUsage
-        R.id.nav_battery -> binding.scrollBattery
+    private fun styleTab(icon: ImageView, label: TextView, selected: Boolean) {
+        val color = if (selected) {
+            resolveAttrColor(androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(this, R.color.seed_primary))
+        } else {
+            resolveAttrColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF6D788A.toInt())
+        }
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(color))
+        label.setTextColor(color)
+        label.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        val alpha = if (selected) 1.0f else 0.55f
+        icon.alpha = alpha
+        label.alpha = alpha
+    }
+
+    private fun resolveAttrColor(attr: Int, fallback: Int): Int {
+        val tv = TypedValue()
+        return if (theme.resolveAttribute(attr, tv, true)) tv.data else fallback
+    }
+
+    private fun activeScrollView(): NestedScrollView = when (activeTab) {
+        TAB_USAGE -> binding.scrollUsage
+        TAB_BATTERY -> binding.scrollBattery
         else -> binding.scrollTodo
     }
 
@@ -401,12 +455,12 @@ class MainActivity : AppCompatActivity() {
         val today = DayKey.today()
         val isToday = data.dayKey == today
 
-        binding.btnDatePicker.text = DayKey.formatDisplay(data.dayKey)
+        binding.tvDateLabel.text = DayKey.formatDisplay(data.dayKey)
         binding.btnNextDay.isEnabled = data.dayKey < today
-        binding.btnNextDay.alpha = if (data.dayKey < today) 1.0f else 0.35f
+        binding.btnNextDay.alpha = if (data.dayKey < today) 1.0f else 0.30f
         binding.btnJumpToday.visibility = if (isToday) View.GONE else View.VISIBLE
 
-        // Page 1: Daily Todo
+        // ---- Page 1: Daily Todo + Scene-style 2-Column Quick Bento ----
         val activeTodos = data.todos.filter { it.rolledOutToDay == null }
         val doneTodos = activeTodos.count { it.isDone }
         if (activeTodos.isEmpty()) {
@@ -422,9 +476,69 @@ class MainActivity : AppCompatActivity() {
         todoAdapter.submit(data.todos)
         binding.tvTodoEmpty.visibility = if (data.todos.isEmpty()) View.VISIBLE else View.GONE
 
-        // Page 2: App Usage
-        binding.tvMetricScreenTime.text = Formatters.formatDuration(data.summary.screenOnMs)
+        val screenStr = Formatters.formatDuration(data.summary.screenOnMs)
+        binding.tvQuickScreenTime.text = screenStr
+        binding.tvQuickUnlocks.text = "${data.summary.unlockCount}次"
+
+        if (isToday) {
+            val batLine = if (liveBat != null) {
+                val bolt = if (BatteryConst.isChargingLike(liveBat.status)) "⚡ " else ""
+                val volt = liveBat.voltageMv?.let { String.format(Locale.US, "  %.2fV", it / 1000.0) } ?: ""
+                "$bolt${liveBat.level}%$volt"
+            } else {
+                "--%"
+            }
+            binding.tvQuickBattery.text = batLine
+            val subParts = ArrayList<String>(2)
+            liveBat?.powerMw?.let { Formatters.formatPowerFriendly(it) }?.let { subParts.add(it) }
+            liveBat?.tempDc?.let { Formatters.formatTempC(it) }?.let { subParts.add(it) }
+            binding.tvQuickPower.text = if (subParts.isNotEmpty()) {
+                subParts.joinToString(" · ")
+            } else if (data.summary.totalDrainedPct > 0) {
+                "耗电 ${data.summary.totalDrainedPct}%"
+            } else {
+                "--"
+            }
+        } else {
+            binding.tvQuickBattery.text = when {
+                data.summary.totalDrainedPct > 0 -> "耗电 ${data.summary.totalDrainedPct}%"
+                data.dayBatterySamples.size >= 2 ->
+                    "${data.dayBatterySamples.first().level}%→${data.dayBatterySamples.last().level}%"
+                else -> "--"
+            }
+            binding.tvQuickPower.text = if (data.summary.totalChargedPct > 0) {
+                "充电 +${data.summary.totalChargedPct}%"
+            } else {
+                "--"
+            }
+        }
+
+        // ---- Page 2: App Usage (Scene Ring + Bars + 24h + Ranking) ----
+        val primaryColor = ContextCompat.getColor(this, R.color.seed_primary)
+        val screenProgress = (data.summary.screenOnMs.toFloat() / (8f * 3_600_000f)).coerceIn(0f, 1f)
+        val unlockProgress = (data.summary.unlockCount.toFloat() / 120f).coerceIn(0f, 1f)
+
+        binding.ringUsage.setState(
+            progress = screenProgress,
+            centerText = Formatters.formatDurationShort(data.summary.screenOnMs),
+            subText = getString(R.string.metric_screen_time),
+            arcColor = primaryColor
+        )
+        binding.tvMetricScreenTime.text = screenStr
+        binding.pbScreenTime.progress = (screenProgress * 100).toInt().coerceIn(0, 100)
         binding.tvMetricUnlocks.text = "${data.summary.unlockCount}次"
+        binding.pbUnlocks.progress = (unlockProgress * 100).toInt().coerceIn(0, 100)
+
+        val topApp = data.topApps.firstOrNull()
+        if (topApp != null && topApp.foregroundMs > 0L) {
+            val topLabel = resolveQuickAppLabel(topApp.packageName, data.cachedAppLabels)
+            val topShare = ((topApp.foregroundMs * 100L) / maxOf(data.summary.screenOnMs, topApp.foregroundMs, 1L)).toInt()
+            binding.tvTopAppHint.visibility = View.VISIBLE
+            binding.tvTopAppHint.text = "最多 · $topLabel ${Formatters.formatDurationShort(topApp.foregroundMs)} ($topShare%)"
+        } else {
+            binding.tvTopAppHint.visibility = View.GONE
+        }
+
         binding.hourlyChart.setData(data.hourlyUsageMs)
         binding.tvHourlyReadout.visibility = View.GONE
 
@@ -439,35 +553,66 @@ class MainActivity : AppCompatActivity() {
         binding.tvAppsEmpty.visibility = if (data.topApps.isEmpty()) View.VISIBLE else View.GONE
         binding.btnToggleAllApps.visibility = if (appAdapter.hasMoreThanCollapsed()) View.VISIBLE else View.GONE
 
-        // Page 3: Battery Summary + Curve
-        if (isToday) {
-            binding.tvMetricBatteryLabel.setText(R.string.metric_battery_now)
-            binding.tvMetricBattery.text = if (liveBat != null) {
-                if (liveBat.status == BatteryConst.STATUS_CHARGING) "⚡ ${liveBat.level}%" else "${liveBat.level}%"
-            } else {
-                "--%"
+        // ---- Page 3: Battery Ring + Icon Telemetry + Curve ----
+        val greenColor = ContextCompat.getColor(this, R.color.accent_green)
+        val coralColor = ContextCompat.getColor(this, R.color.accent_coral)
+
+        if (isToday && liveBat != null) {
+            val isCharging = BatteryConst.isChargingLike(liveBat.status)
+            val ringColor = when {
+                isCharging -> greenColor
+                liveBat.level <= 20 -> coralColor
+                else -> primaryColor
             }
-            binding.tvMetricPowerLabel.setText(R.string.metric_power_now)
-            binding.tvMetricPower.text = liveBat?.powerMw?.let { Formatters.formatPowerFriendly(it) }
-                ?: liveBat?.tempDc?.let { Formatters.formatTempC(it) }
-                ?: if (data.summary.totalDrainedPct > 0) "耗电 ${data.summary.totalDrainedPct}%" else "--"
+            binding.ringBattery.setState(
+                progress = liveBat.level / 100f,
+                centerText = "${liveBat.level}%",
+                subText = if (isCharging) getString(R.string.legend_charge) else getString(R.string.metric_battery_now),
+                arcColor = ringColor
+            )
+            binding.tvBatRow1.text = liveBat.powerMw?.let { Formatters.formatPowerFriendly(it) }
+                ?: liveBat.currentUa?.let { Formatters.formatCurrentFriendly(it) }
+                ?: if (isCharging) "正在充电" else "放电中"
+
+            val voltStr = liveBat.voltageMv?.let { String.format(Locale.US, "%.2fV", it / 1000.0) }
+            val dayFlow = buildString {
+                if (data.summary.totalChargedPct > 0) append("+${data.summary.totalChargedPct}%")
+                if (data.summary.totalDrainedPct > 0) {
+                    if (isNotEmpty()) append(" / ")
+                    append("-${data.summary.totalDrainedPct}%")
+                }
+            }
+            binding.tvBatRow2.text = listOfNotNull(voltStr, dayFlow.ifEmpty { null })
+                .joinToString(" · ")
+                .ifEmpty { "${liveBat.level}%" }
+
+            binding.ivBatRow3.setImageResource(R.drawable.ic_temp)
+            binding.tvBatRow3.text = liveBat.tempDc?.let { Formatters.formatTempC(it) } ?: "--℃"
         } else {
-            binding.tvMetricBatteryLabel.setText(R.string.metric_battery_past)
-            binding.tvMetricBattery.text = when {
-                data.summary.totalDrainedPct > 0 -> "-${data.summary.totalDrainedPct}%"
-                data.dayBatterySamples.size >= 2 ->
-                    "${data.dayBatterySamples.first().level}%→${data.dayBatterySamples.last().level}%"
-                data.dayBatterySamples.size == 1 -> "${data.dayBatterySamples.first().level}%"
-                else -> "--"
-            }
-            binding.tvMetricPowerLabel.setText(R.string.metric_battery_charged)
-            binding.tvMetricPower.text = if (data.summary.totalChargedPct > 0) {
-                "+${data.summary.totalChargedPct}%"
-            } else {
-                "--"
-            }
+            val drained = data.summary.totalDrainedPct
+            val charged = data.summary.totalChargedPct
+            binding.ringBattery.setState(
+                progress = (drained / 100f).coerceIn(0f, 1f),
+                centerText = if (drained > 0) "-${drained}%" else "--",
+                subText = getString(R.string.metric_battery_past),
+                arcColor = primaryColor
+            )
+            binding.tvBatRow1.text = if (drained > 0) "耗电 ${drained}%" else "--"
+            binding.tvBatRow2.text = if (charged > 0) "充电 +${charged}%" else "--"
+            binding.ivBatRow3.setImageResource(R.drawable.ic_cycle)
+            binding.tvBatRow3.text = "${data.recentCycles.size} 次循环"
         }
+
         renderBatteryCard(data)
+    }
+
+    private fun resolveQuickAppLabel(pkg: String, cached: Map<String, String>): String {
+        return try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(ai)?.toString() ?: cached[pkg] ?: AppUsageAdapter.fallbackPackageLabel(pkg)
+        } catch (_: Throwable) {
+            cached[pkg] ?: AppUsageAdapter.fallbackPackageLabel(pkg)
+        }
     }
 
     private fun renderBatteryCard(data: DayDashboardData?) {
@@ -550,7 +695,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val TAB_TODO = 0
+        const val TAB_USAGE = 1
+        const val TAB_BATTERY = 2
+
+        const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+        const val EXTRA_FOCUS_ADD_TODO = "extra_focus_add_todo"
+
         private const val STATE_DAY_KEY = "state_day_key"
-        private const val STATE_TAB_ID = "state_tab_id"
+        private const val STATE_TAB = "state_tab"
     }
 }

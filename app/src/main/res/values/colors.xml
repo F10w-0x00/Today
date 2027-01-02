@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="seed_primary">#2F5BEA</color>
-    <color name="detail_box_bg">#F3F5F9</color>
+    <!-- Flat matte Morandi + Scene-inspired light surface palette -->
+    <color name="seed_primary">#4C82C4</color>
+    <color name="surface_canvas">#F2F4F8</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_pill">#EAEFF6</color>
+    <color name="detail_box_bg">#F2F4F8</color>
 
-    <color name="widget_bg">#F7F9FC</color>
-    <color name="widget_stroke">#D8DFEB</color>
-    <color name="widget_text_primary">#16191F</color>
-    <color name="widget_text_secondary">#5E6778</color>
-    <color name="widget_text_accent">#2E9E5B</color>
+    <color name="accent_green">#3DA673</color>
+    <color name="accent_amber">#D89248</color>
+    <color name="accent_coral">#D96B5C</color>
+
+    <!-- Editorial Bento Widget palette (Light) -->
+    <color name="widget_bg">#FCFDFE</color>
+    <color name="widget_panel_bg">#EDF2F8</color>
+    <color name="widget_stroke">#E2E8F0</color>
+    <color name="widget_pill_bg">#E4ECF7</color>
+    <color name="widget_divider">#E8EDF4</color>
+    <color name="widget_text_primary">#1B202B</color>
+    <color name="widget_text_secondary">#6D788A</color>
+    <color name="widget_text_accent">#4C82C4</color>
+    <color name="widget_green">#349A68</color>
+    <color name="widget_coral">#D96B5C</color>
 </resources>
