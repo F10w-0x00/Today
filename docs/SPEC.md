@@ -40,14 +40,17 @@
 ```mermaid
 flowchart TD
     subgraph App["Today Android App（关闭即释放 -> 0 MB）"]
-        UI["MainActivity（共享日期栏 + 底栏三页：待办 / 应用 / 电量）"]
-        CHARTS["自绘 Canvas：HourlyUsageChartView + BatteryCurveView"]
+        UI["MainActivity（顶部三页：待办 / 应用 / 电量 + 莫奈动态取色）"]
+        CHARTS["自绘 Canvas：DonutRingView + HourlyUsageChartView + BatteryCurveView（含预测尾段）"]
+        ETA["BatteryEstimator（内置离线自校准充至100% / 降至20% 预测引擎）"]
         TODO["Daily Todo（新增/勾选/拖拽/跨天顺延）"]
-        WIDGET["TodayWidgetProvider（桌面 RemoteViews）"]
-        DB["TodayDbHelper（原生 SQLite WAL v2）"]
+        WIDGET["TodayWidgetProvider（桌面 RemoteViews · 莫奈自适应）"]
+        DB["TodayDbHelper（原生 SQLite WAL v3）"]
         UI --> CHARTS
+        UI --> ETA
         UI --> TODO
         UI --> DB
+        ETA --> DB
         WIDGET --> DB
     end
 
@@ -111,6 +114,8 @@ Android 设备在 `/sys/class/power_supply/battery/current_now` 与 `BatteryMana
 - `daily_device_summary`：按天永久保留的亮屏总时长、解锁次数、累计充电/耗电百分比。
 - `battery_cycles`：按每次插拔自动分段的充放电循环表（起止时间、起止电量、亮屏时长、均功率 mW、峰值温度）。
 - `battery_samples`：电池曲线点位表（`ts_ms`, `day_key`, `cycle_id`, `level`, `status`, `screen_on`, `current_ua`, `voltage_mv`, `temp_dc`, `source`，默认保留 90 天）。
+- `battery_rate_buckets`：内置离线自校准速率画像表（按 10% 电量分段的充电 CC-CV 曲线、混合/亮屏/待机放电速率、学习到的有效电池能量 `mWh`、充放电闭环偏差修正系数与观测准度，约 24 行常驻 < 4 KB）。
+- `battery_eta_snapshots`：预测快照回验表（记录充至 100% / 降至 20% 预测基准并在实际到达目标或有效区间完成后闭环校验误差，自动滚动裁剪至最近 120 条）。
 - `todos`：每日 Todo 表（`title`, `target_day`, `origin_day`, `is_done`, `sort_order`, `created_ms`, `completed_ms`, `rollover_enabled`，永久保留）。
 - `app_labels`：已观测应用名缓存表（`package_name`, `label`），确保应用卸载后历史记录仍保留清晰可读名称并配合中性占位图标展示。
 - `meta_kv`：轻量元数据表（增量同步游标、数据保留天数、主题偏好、顺延开关、权限配置等）。

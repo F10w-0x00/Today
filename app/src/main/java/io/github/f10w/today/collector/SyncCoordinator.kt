@@ -54,7 +54,8 @@ object SyncCoordinator {
             }
         }
 
-        // 5. Daily maintenance: Todo rollover + retention prune + widget refresh
+        // 5. Self-calibrating battery ETA checkpoint + daily maintenance + widget refresh
+        repo.computeAndTrackBatteryEta(BatteryCollector.captureSnapshot(context), recordSnapshot = true)
         repo.applyTodoRolloverIfNeeded(DayKey.today())
         repo.pruneRawDataIfNeeded()
         TodayWidgetProvider.requestUpdate(context)

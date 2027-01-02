@@ -28,7 +28,7 @@ use logfmt::{BatteryRecord, BatteryStatus, TriggerReason};
 use netlink::UeventSocket;
 use sysfs::SysfsProbe;
 
-const VERSION_STR: &str = "todayd 0.2.4";
+const VERSION_STR: &str = "todayd 0.2.5";
 const DEFAULT_LOG_PATH: &str = "/data/adb/todayd/events.bin";
 const DEFAULT_PID_PATH: &str = "/data/adb/todayd/todayd.pid";
 const DEFAULT_CHARGE_INTERVAL_SECS: u64 = 15;

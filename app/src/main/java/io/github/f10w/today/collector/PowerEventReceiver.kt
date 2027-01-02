@@ -27,7 +27,11 @@ class PowerEventReceiver : BroadcastReceiver() {
                 when (action) {
                     Intent.ACTION_POWER_CONNECTED,
                     Intent.ACTION_POWER_DISCONNECTED -> {
-                        BatteryCollector.recordInstantSnapshot(app, app.repository)
+                        val snap = BatteryCollector.captureSnapshot(app)
+                        if (snap != null) {
+                            app.repository.saveBatterySamples(listOf(snap))
+                            app.repository.computeAndTrackBatteryEta(snap, recordSnapshot = true)
+                        }
                         TodayWidgetProvider.requestUpdate(app)
                     }
                     Intent.ACTION_BOOT_COMPLETED,

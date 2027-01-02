@@ -19,6 +19,7 @@ import io.github.f10w.today.data.BackupManager
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.databinding.ActivitySettingsBinding
 import io.github.f10w.today.privileged.RootShell
+import io.github.f10w.today.widget.TodayWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +36,7 @@ class SettingsActivity : AppCompatActivity() {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var appliedThemeMode: String = TodayApp.THEME_SYSTEM
+    private var appliedMonetEnabled: Boolean = true
     private var lastPriv: PrivilegeSnapshot? = null
 
     private val shizukuPermListener = Shizuku.OnRequestPermissionResultListener { reqCode, grantResult ->
@@ -61,9 +63,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         app = application as TodayApp
         appliedThemeMode = app.repository.getThemeMode()
-        if (appliedThemeMode == TodayApp.THEME_AMOLED) {
-            setTheme(R.style.Theme_Today_Amoled)
-        }
+        appliedMonetEnabled = app.repository.isMonetEnabled()
+        TodayApp.applyActivityTheme(this, appliedThemeMode, appliedMonetEnabled)
         super.onCreate(savedInstanceState)
 
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -185,6 +186,21 @@ class SettingsActivity : AppCompatActivity() {
                 TodayApp.applyThemeMode(mode)
                 recreate()
             }
+        }
+
+        if (TodayApp.isMonetSupported()) {
+            binding.switchMonet.visibility = View.VISIBLE
+            binding.switchMonet.isChecked = app.repository.isMonetEnabled()
+            binding.switchMonet.setOnCheckedChangeListener { btn, isChecked ->
+                if (!btn.isPressed) return@setOnCheckedChangeListener
+                if (isChecked != app.repository.isMonetEnabled()) {
+                    app.repository.setMonetEnabled(isChecked)
+                    TodayWidgetProvider.requestUpdate(this)
+                    recreate()
+                }
+            }
+        } else {
+            binding.switchMonet.visibility = View.GONE
         }
 
         binding.switchTodoRollover.isChecked = app.repository.isTodoRolloverEnabled()

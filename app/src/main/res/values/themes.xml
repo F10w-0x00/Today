@@ -2,6 +2,10 @@
 <resources>
     <style name="Theme.Today" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/seed_primary</item>
+        <item name="todayCanvasColor">@color/surface_canvas</item>
+        <item name="todayCardColor">@color/surface_card</item>
+        <item name="todayPillColor">@color/surface_pill</item>
+        <item name="todayIconBadgeBg">@color/icon_badge_bg</item>
         <item name="android:colorBackground">@color/surface_canvas</item>
         <item name="android:windowBackground">@color/surface_canvas</item>
         <item name="colorSurface">@color/surface_card</item>
@@ -13,22 +17,27 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
-    <style name="Theme.Today.Amoled" parent="Theme.Today">
+    <!-- No-op fallback on Android 10-11; overridden in values-v31 / values-night-v31 -->
+    <style name="ThemeOverlay.Today.Monet" parent="" />
+
+    <!-- True-black AMOLED overlay that preserves Monet primary/container accents -->
+    <style name="ThemeOverlay.Today.Amoled" parent="">
+        <item name="todayCanvasColor">#000000</item>
+        <item name="todayCardColor">#12141A</item>
+        <item name="todayPillColor">#1C2029</item>
         <item name="android:colorBackground">#000000</item>
         <item name="android:windowBackground">#000000</item>
-        <item name="colorSurface">#101216</item>
-        <item name="colorSurfaceContainer">#101216</item>
+        <item name="colorSurface">#12141A</item>
+        <item name="colorSurfaceContainer">#12141A</item>
         <item name="colorSurfaceContainerLow">#0B0D11</item>
-        <item name="colorSurfaceContainerHigh">#1A1E26</item>
+        <item name="colorSurfaceContainerHigh">#1C2029</item>
         <item name="colorOutlineVariant">#232730</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Scene-inspired borderless matte card floating on soft canvas -->
+    <!-- Scene-inspired borderless matte card floating on soft Monet/Morandi canvas -->
     <style name="Widget.Today.Card" parent="Widget.Material3.CardView.Filled">
-        <item name="cardBackgroundColor">?attr/colorSurface</item>
-        <item name="cardCornerRadius">18dp</item>
+        <item name="cardBackgroundColor">?attr/todayCardColor</item>
+        <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">0dp</item>
     </style>

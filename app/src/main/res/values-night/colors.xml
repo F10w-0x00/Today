@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Flat matte Morandi + Scene-inspired dark surface palette -->
-    <color name="seed_primary">#78A9E6</color>
+    <!-- Flat matte Morandi + Scene-inspired dark surface palette (Monet OFF / API < 31) -->
+    <color name="seed_primary">#7BAEE8</color>
     <color name="surface_canvas">#111318</color>
     <color name="surface_card">#1A1E26</color>
     <color name="surface_pill">#242A36</color>
+    <color name="icon_badge_bg">#243147</color>
     <color name="detail_box_bg">#222733</color>
 
-    <color name="accent_green">#52BE88</color>
+    <color name="accent_green">#54C08A</color>
+    <color name="accent_green_soft">#1C3227</color>
     <color name="accent_amber">#E5A65E</color>
+    <color name="accent_amber_soft">#33281A</color>
     <color name="accent_coral">#E57C6E</color>
+    <color name="accent_coral_soft">#36211F</color>
 
-    <!-- Editorial Bento Widget palette (Dark) -->
+    <!-- Editorial Bento Widget palette (Dark fallback for API 29-30) -->
     <color name="widget_bg">#171A21</color>
     <color name="widget_panel_bg">#212633</color>
     <color name="widget_stroke">#2A3140</color>

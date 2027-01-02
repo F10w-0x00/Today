@@ -3,6 +3,7 @@ package io.github.f10w.today.ui
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import io.github.f10w.today.R
 import io.github.f10w.today.data.BatteryCycle
 import io.github.f10w.today.databinding.ItemCycleChipBinding
 
@@ -29,10 +30,13 @@ class CycleChipAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val c = cycles[position]
         val chip = holder.binding.chipCycle
-        val tag = if (c.isCharging) "⚡" else ""
         val endLvl = c.endLevel ?: c.startLevel
         val startHm = Formatters.formatTimeHm(c.startMs)
-        chip.text = "${if (tag.isNotEmpty()) "$tag " else ""}${c.startLevel}%→$endLvl% · $startHm"
+        chip.isChipIconVisible = c.isCharging
+        if (c.isCharging) {
+            chip.setChipIconResource(R.drawable.ic_battery_charging)
+        }
+        chip.text = "${c.startLevel}%→$endLvl% · $startHm"
         chip.isChecked = c.id == selectedId
         chip.setOnClickListener {
             selectedId = c.id

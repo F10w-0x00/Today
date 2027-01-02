@@ -132,6 +132,22 @@ class BackupManager(
         }
         root.put("todos", todos)
 
+        val etaBuckets = JSONArray()
+        db.rawQuery("SELECT mode, bucket, sec_per_pct, avg_power_mw, weight, updated_ms FROM battery_rate_buckets ORDER BY mode ASC, bucket ASC", null).use { c ->
+            while (c.moveToNext()) {
+                etaBuckets.put(
+                    JSONObject()
+                        .put("mode", c.getInt(0))
+                        .put("bucket", c.getInt(1))
+                        .put("sec_per_pct", c.getDouble(2))
+                        .put("avg_power_mw", c.getDouble(3))
+                        .put("weight", c.getDouble(4))
+                        .put("updated_ms", c.getLong(5))
+                )
+            }
+        }
+        root.put("battery_rate_buckets", etaBuckets)
+
         context.contentResolver.openOutputStream(uri)?.use { out ->
             out.write(root.toString(2).toByteArray(Charsets.UTF_8))
             return true

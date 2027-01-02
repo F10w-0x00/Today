@@ -107,21 +107,19 @@ class TodayWidgetProvider : AppWidgetProvider() {
             )
             views.setImageViewBitmap(R.id.widget_sparkline, sparkBmp)
 
-            // 3. Micro Telemetry
+            // 3. Micro Telemetry (crisp vector icon swap, zero raw emoji)
             val screenText = Formatters.formatDurationShort(dash.summary.screenOnMs)
-            val batText = if (liveBat != null) {
-                val bolt = if (BatteryConst.isChargingLike(liveBat.status)) "⚡" else ""
-                "$bolt${liveBat.level}%"
-            } else {
-                "--%"
-            }
+            val isCharging = liveBat != null && BatteryConst.isChargingLike(liveBat.status)
+            val batText = liveBat?.let { "${it.level}%" } ?: "--%"
+            val batIconRes = if (isCharging) R.drawable.ic_widget_battery_charging else R.drawable.ic_widget_battery
             val batColor = when {
                 liveBat == null -> ContextCompat.getColor(context, R.color.widget_text_secondary)
-                BatteryConst.isChargingLike(liveBat.status) -> ContextCompat.getColor(context, R.color.widget_green)
+                isCharging -> ContextCompat.getColor(context, R.color.widget_green)
                 liveBat.level <= 20 -> ContextCompat.getColor(context, R.color.widget_coral)
                 else -> ContextCompat.getColor(context, R.color.widget_text_primary)
             }
             views.setTextViewText(R.id.widget_screen_time, screenText)
+            views.setImageViewResource(R.id.widget_battery_icon, batIconRes)
             views.setTextViewText(R.id.widget_battery, batText)
             views.setTextColor(R.id.widget_battery, batColor)
 

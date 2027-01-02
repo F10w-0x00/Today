@@ -132,6 +132,59 @@ data class BatterySample(
         }
 }
 
+data class BatteryRateBucket(
+    val mode: Int,
+    val bucket: Int,
+    val secPerPct: Double,
+    val avgPowerMw: Double = 0.0,
+    val weight: Double = 0.0,
+    val updatedMs: Long = 0L
+)
+
+data class BatteryEtaSnapshot(
+    val id: Long = 0L,
+    val tsMs: Long,
+    val mode: Int, // 1=charge_to_100, 2=discharge_to_20
+    val startLevel: Int,
+    val targetLevel: Int,
+    val predictedMs: Long,
+    val powerMw: Int? = null,
+    val resolved: Int = 0, // 0=open, 1=calibrated, 2=expired/discarded
+    val actualMs: Long? = null,
+    val errorRatio: Double? = null
+)
+
+enum class BatteryEtaMode {
+    CHARGE_TO_100,
+    DISCHARGE_TO_20,
+    ALREADY_FULL,
+    BELOW_20
+}
+
+enum class CalibrationConfidence {
+    LEARNING,
+    CALIBRATING,
+    CALIBRATED
+}
+
+data class BatteryEtaEstimate(
+    val mode: BatteryEtaMode,
+    val currentLevel: Int,
+    val targetLevel: Int,
+    val remainingMs: Long?,
+    val estimatedAtMs: Long?,
+    val ratePerHourPct: Double?,
+    val secPerPct: Double?,
+    val learnedSamples: Int,
+    val verifiedPredictions: Int,
+    val accuracyPct: Int?,
+    val biasFactor: Double,
+    val effectiveCapacityMah: Int,
+    val screenOnDrainPctPerHour: Double?,
+    val standbyDrainPctPerHour: Double?,
+    val confidence: CalibrationConfidence
+)
+
 data class TodoItem(
     val id: Long,
     val title: String,
@@ -154,5 +207,6 @@ data class DayDashboardData(
     val dayBatterySamples: List<BatterySample>,
     val recentCycles: List<BatteryCycle>,
     val todos: List<TodoItem>,
-    val cachedAppLabels: Map<String, String> = emptyMap()
+    val cachedAppLabels: Map<String, String> = emptyMap(),
+    val batteryEta: BatteryEtaEstimate? = null
 )

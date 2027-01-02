@@ -55,6 +55,14 @@
     <string name="overlay_current">电流</string>
     <string name="overlay_temp">温度</string>
 
+    <string name="eta_dialog_title">充放电推测与校准</string>
+    <string name="eta_reset_btn">重置校准</string>
+    <string name="eta_reset_done">已重置校准数据</string>
+    <string name="eta_ok_btn">知道了</string>
+    <string name="eta_badge_learning">学习中</string>
+    <string name="eta_badge_calibrating">校准中</string>
+    <string name="eta_badge_calibrated">已校准</string>
+
     <string name="section_mode">权限与模式</string>
     <string name="perm_usage">应用使用权限</string>
     <string name="perm_shizuku">Shizuku / ADB</string>
@@ -71,6 +79,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="theme_amoled">纯黑</string>
+    <string name="monet_color_setting">莫奈自动变色</string>
     <string name="todo_rollover_setting">未完成待办顺延至次日</string>
     <string name="retention_setting">明细保留</string>
     <string name="ret_30d">30天</string>

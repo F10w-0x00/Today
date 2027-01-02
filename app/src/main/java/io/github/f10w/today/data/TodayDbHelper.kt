@@ -129,6 +129,8 @@ class TodayDbHelper(context: Context) :
             )
             """.trimIndent()
         )
+
+        createBatteryEtaTables(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -142,10 +144,46 @@ class TodayDbHelper(context: Context) :
                 """.trimIndent()
             )
         }
+        if (oldVersion < 3) {
+            createBatteryEtaTables(db)
+        }
+    }
+
+    private fun createBatteryEtaTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS battery_rate_buckets (
+                mode INTEGER NOT NULL,
+                bucket INTEGER NOT NULL,
+                sec_per_pct REAL NOT NULL,
+                avg_power_mw REAL NOT NULL DEFAULT 0,
+                weight REAL NOT NULL DEFAULT 0,
+                updated_ms INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (mode, bucket)
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS battery_eta_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts_ms INTEGER NOT NULL,
+                mode INTEGER NOT NULL,
+                start_level INTEGER NOT NULL,
+                target_level INTEGER NOT NULL,
+                predicted_ms INTEGER NOT NULL,
+                power_mw INTEGER,
+                resolved INTEGER NOT NULL DEFAULT 0,
+                actual_ms INTEGER,
+                error_ratio REAL
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_eta_snap_open ON battery_eta_snapshots(resolved, ts_ms)")
     }
 
     companion object {
         const val DB_NAME = "today.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
     }
 }

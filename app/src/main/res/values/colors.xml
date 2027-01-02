@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Flat matte Morandi + Scene-inspired light surface palette -->
+    <!-- Flat matte Morandi + Scene-inspired light surface palette (Monet OFF / API < 31) -->
     <color name="seed_primary">#4C82C4</color>
     <color name="surface_canvas">#F2F4F8</color>
     <color name="surface_card">#FFFFFF</color>
     <color name="surface_pill">#EAEFF6</color>
+    <color name="icon_badge_bg">#E6EFFA</color>
     <color name="detail_box_bg">#F2F4F8</color>
 
-    <color name="accent_green">#3DA673</color>
-    <color name="accent_amber">#D89248</color>
-    <color name="accent_coral">#D96B5C</color>
+    <color name="accent_green">#389E6C</color>
+    <color name="accent_green_soft">#E5F4EC</color>
+    <color name="accent_amber">#D68F45</color>
+    <color name="accent_amber_soft">#FAF0E4</color>
+    <color name="accent_coral">#D6685A</color>
+    <color name="accent_coral_soft">#FBECE9</color>
 
-    <!-- Editorial Bento Widget palette (Light) -->
+    <!-- Editorial Bento Widget palette (Light fallback for API 29-30) -->
     <color name="widget_bg">#FCFDFE</color>
     <color name="widget_panel_bg">#EDF2F8</color>
     <color name="widget_stroke">#E2E8F0</color>
@@ -21,5 +25,5 @@
     <color name="widget_text_secondary">#6D788A</color>
     <color name="widget_text_accent">#4C82C4</color>
     <color name="widget_green">#349A68</color>
-    <color name="widget_coral">#D96B5C</color>
+    <color name="widget_coral">#D6685A</color>
 </resources>

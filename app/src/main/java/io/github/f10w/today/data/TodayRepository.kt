@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import io.github.f10w.today.TodayApp
+import io.github.f10w.today.collector.BatteryEstimator
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
@@ -32,6 +33,11 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
 
     fun getThemeMode(): String = getMeta(KEY_THEME_MODE, TodayApp.THEME_SYSTEM)
     fun setThemeMode(mode: String) = setMeta(KEY_THEME_MODE, mode)
+
+    /** Dynamic Material You (Monet) wallpaper tinting — enabled by default on Android 12+. */
+    fun isMonetEnabled(): Boolean = getMeta(KEY_MONET_ENABLED, "1") != "0"
+    fun setMonetEnabled(enabled: Boolean) =
+        setMeta(KEY_MONET_ENABLED, if (enabled) "1" else "0")
 
     /** Retention days for raw app_sessions & battery_samples. 0 means keep forever. */
     fun getRetentionDays(): Int = getMeta(KEY_RETENTION_DAYS, "90").toIntOrNull() ?: 90
@@ -337,6 +343,7 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
             for (dayKey in touchedDays) {
                 recomputeDailyBatterySummaryLocked(db, dayKey)
             }
+            learnAndCalibrateBatteryLocked(db)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -521,6 +528,320 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
         ).use { c ->
             return if (c.moveToFirst()) readBatterySample(c) else null
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Built-In Self-Calibrating Charge (100%) & Discharge (20%) ETA Model
+    // -------------------------------------------------------------------------
+
+    fun resetBatteryEtaCalibration() {
+        val db = dbHelper.writableDatabase
+        db.beginTransactionNonExclusive()
+        try {
+            db.delete("battery_rate_buckets", null, null)
+            db.delete("battery_eta_snapshots", null, null)
+            db.delete("meta_kv", "k = ?", arrayOf(KEY_LAST_ETA_LEARN_TS))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun bootstrapBatteryEtaIfNeeded() {
+        val db = dbHelper.writableDatabase
+        var hasBuckets = false
+        db.rawQuery("SELECT 1 FROM battery_rate_buckets LIMIT 1", null).use { c ->
+            hasBuckets = c.moveToFirst()
+        }
+        if (hasBuckets) return
+        db.beginTransactionNonExclusive()
+        try {
+            learnAndCalibrateBatteryLocked(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun computeAndTrackBatteryEta(
+        liveSample: BatterySample?,
+        recordSnapshot: Boolean = true
+    ): BatteryEtaEstimate? {
+        val live = liveSample ?: getLatestBatterySample() ?: return null
+        bootstrapBatteryEtaIfNeeded()
+
+        val db = dbHelper.readableDatabase
+        val buckets = readRateBucketsLocked(db)
+        val recentSamples = readRecentBatterySamplesLocked(db, limit = 160)
+        val mergedRun = if (recentSamples.lastOrNull()?.tsMs == live.tsMs) {
+            recentSamples
+        } else {
+            recentSamples + live
+        }
+
+        val estimate = BatteryEstimator.estimate(
+            liveSample = live,
+            currentCycleSamples = mergedRun,
+            buckets = buckets,
+            nowMs = System.currentTimeMillis()
+        )
+
+        if (recordSnapshot && estimate.remainingMs != null) {
+            maybeRecordEtaSnapshot(live, estimate)
+        }
+        return estimate
+    }
+
+    private fun maybeRecordEtaSnapshot(live: BatterySample, est: BatteryEtaEstimate) {
+        val snapMode = when (est.mode) {
+            BatteryEtaMode.CHARGE_TO_100 -> BatteryEstimator.SNAP_MODE_CHARGE_100
+            BatteryEtaMode.DISCHARGE_TO_20 -> BatteryEstimator.SNAP_MODE_DISCHARGE_20
+            else -> return
+        }
+        val predMs = est.remainingMs ?: return
+        val now = System.currentTimeMillis()
+
+        val db = dbHelper.writableDatabase
+        var shouldInsert = true
+        db.rawQuery(
+            """
+            SELECT ts_ms, mode, start_level
+            FROM battery_eta_snapshots
+            WHERE resolved = 0
+            ORDER BY ts_ms DESC
+            LIMIT 1
+            """.trimIndent(),
+            null
+        ).use { c ->
+            if (c.moveToFirst()) {
+                val lastTs = c.getLong(0)
+                val lastMode = c.getInt(1)
+                val lastLevel = c.getInt(2)
+                val minGapMs = if (snapMode == BatteryEstimator.SNAP_MODE_CHARGE_100) {
+                    15L * 60L * 1000L
+                } else {
+                    30L * 60L * 1000L
+                }
+                if (lastMode == snapMode && ((now - lastTs) < minGapMs || abs(live.level - lastLevel) < 5)) {
+                    shouldInsert = false
+                }
+            }
+        }
+        if (!shouldInsert) return
+
+        val cv = ContentValues(7).apply {
+            put("ts_ms", now)
+            put("mode", snapMode)
+            put("start_level", live.level)
+            put("target_level", est.targetLevel)
+            put("predicted_ms", predMs)
+            if (live.powerMw != null) put("power_mw", live.powerMw) else putNull("power_mw")
+            put("resolved", 0)
+        }
+        db.insert("battery_eta_snapshots", null, cv)
+
+        // Keep snapshot table compact (max ~120 rows)
+        db.execSQL(
+            """
+            DELETE FROM battery_eta_snapshots
+            WHERE id NOT IN (SELECT id FROM battery_eta_snapshots ORDER BY ts_ms DESC LIMIT 120)
+            """.trimIndent()
+        )
+    }
+
+    private fun learnAndCalibrateBatteryLocked(db: SQLiteDatabase) {
+        var lastLearnedTs = 0L
+        db.rawQuery("SELECT v FROM meta_kv WHERE k = ?", arrayOf(KEY_LAST_ETA_LEARN_TS)).use { c ->
+            if (c.moveToFirst()) lastLearnedTs = c.getString(0).toLongOrNull() ?: 0L
+        }
+
+        // Pull 1 sample prior to watermark so cross-watermark level transitions are preserved
+        var queryStartTs = lastLearnedTs
+        if (lastLearnedTs > 0L) {
+            db.rawQuery(
+                "SELECT ts_ms FROM battery_samples WHERE ts_ms <= ? ORDER BY ts_ms DESC LIMIT 1",
+                arrayOf(lastLearnedTs.toString())
+            ).use { c ->
+                if (c.moveToFirst()) queryStartTs = c.getLong(0)
+            }
+        }
+
+        val openSnaps = readOpenEtaSnapshotsLocked(db)
+        val oldestSnapTs = openSnaps.minOfOrNull { it.tsMs }
+        val fetchFromTs = if (oldestSnapTs != null && (queryStartTs == 0L || oldestSnapTs < queryStartTs)) {
+            oldestSnapTs
+        } else {
+            queryStartTs
+        }
+
+        val samples = ArrayList<BatterySample>()
+        db.rawQuery(
+            """
+            SELECT ts_ms, day_key, cycle_id, level, status, screen_on, current_ua, voltage_mv, temp_dc, source
+            FROM battery_samples
+            WHERE ts_ms >= ?
+            ORDER BY ts_ms ASC
+            LIMIT 4000
+            """.trimIndent(),
+            arrayOf(fetchFromTs.toString())
+        ).use { c ->
+            while (c.moveToNext()) samples.add(readBatterySample(c))
+        }
+        if (samples.size < 2 && openSnaps.isEmpty()) return
+
+        // Only feed samples >= queryStartTs to rate learning so historical samples aren't double-counted,
+        // while feeding full range from oldestSnapTs to snapshot verification.
+        val learnSlice = if (queryStartTs > fetchFromTs) {
+            samples.filter { it.tsMs >= queryStartTs }
+        } else {
+            samples
+        }
+
+        val existingBuckets = readRateBucketsLocked(db)
+        val learnedOnly = BatteryEstimator.learnAndCalibrate(
+            existingBuckets = existingBuckets,
+            samples = learnSlice,
+            openSnapshots = emptyList()
+        )
+        val calibrated = if (openSnaps.isNotEmpty()) {
+            BatteryEstimator.learnAndCalibrate(
+                existingBuckets = learnedOnly.updatedBuckets,
+                samples = samples,
+                openSnapshots = openSnaps
+            )
+        } else {
+            learnedOnly
+        }
+
+        val finalBuckets = if (openSnaps.isNotEmpty()) {
+            // Merge: keep rate updates from learnSlice and bias updates from openSnaps without re-learning old rate samples
+            val merged = learnedOnly.updatedBuckets.associateBy { it.mode to it.bucket }.toMutableMap()
+            for (b in calibrated.updatedBuckets) {
+                if (b.mode == BatteryEstimator.MODE_CALIBRATION &&
+                    (b.bucket == BatteryEstimator.CAL_BUCKET_CHARGE_BIAS || b.bucket == BatteryEstimator.CAL_BUCKET_DISCHARGE_BIAS)
+                ) {
+                    merged[b.mode to b.bucket] = b
+                }
+            }
+            merged.values.toList()
+        } else {
+            learnedOnly.updatedBuckets
+        }
+
+        if (finalBuckets.isNotEmpty()) {
+            val stmt = db.compileStatement(
+                """
+                INSERT OR REPLACE INTO battery_rate_buckets
+                (mode, bucket, sec_per_pct, avg_power_mw, weight, updated_ms)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """.trimIndent()
+            )
+            for (b in finalBuckets) {
+                stmt.clearBindings()
+                stmt.bindLong(1, b.mode.toLong())
+                stmt.bindLong(2, b.bucket.toLong())
+                stmt.bindDouble(3, b.secPerPct)
+                stmt.bindDouble(4, b.avgPowerMw)
+                stmt.bindDouble(5, b.weight)
+                stmt.bindLong(6, b.updatedMs)
+                stmt.executeInsert()
+            }
+            stmt.close()
+        }
+
+        if (calibrated.resolvedSnapshots.isNotEmpty()) {
+            val upd = db.compileStatement(
+                "UPDATE battery_eta_snapshots SET resolved = ?, actual_ms = ?, error_ratio = ? WHERE id = ?"
+            )
+            for (s in calibrated.resolvedSnapshots) {
+                upd.clearBindings()
+                upd.bindLong(1, s.resolved.toLong())
+                if (s.actualMs != null) upd.bindLong(2, s.actualMs) else upd.bindNull(2)
+                if (s.errorRatio != null) upd.bindDouble(3, s.errorRatio) else upd.bindNull(3)
+                upd.bindLong(4, s.id)
+                upd.executeUpdateDelete()
+            }
+            upd.close()
+        }
+
+        val maxTs = samples.lastOrNull()?.tsMs ?: 0L
+        if (maxTs > lastLearnedTs) {
+            val cv = ContentValues(2).apply {
+                put("k", KEY_LAST_ETA_LEARN_TS)
+                put("v", maxTs.toString())
+            }
+            db.insertWithOnConflict("meta_kv", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
+    private fun readRateBucketsLocked(db: SQLiteDatabase): List<BatteryRateBucket> {
+        val out = ArrayList<BatteryRateBucket>()
+        db.rawQuery(
+            "SELECT mode, bucket, sec_per_pct, avg_power_mw, weight, updated_ms FROM battery_rate_buckets",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    BatteryRateBucket(
+                        mode = c.getInt(0),
+                        bucket = c.getInt(1),
+                        secPerPct = c.getDouble(2),
+                        avgPowerMw = c.getDouble(3),
+                        weight = c.getDouble(4),
+                        updatedMs = c.getLong(5)
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    private fun readOpenEtaSnapshotsLocked(db: SQLiteDatabase): List<BatteryEtaSnapshot> {
+        val out = ArrayList<BatteryEtaSnapshot>()
+        db.rawQuery(
+            """
+            SELECT id, ts_ms, mode, start_level, target_level, predicted_ms, power_mw, resolved, actual_ms, error_ratio
+            FROM battery_eta_snapshots
+            WHERE resolved = 0
+            ORDER BY ts_ms ASC
+            """.trimIndent(),
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    BatteryEtaSnapshot(
+                        id = c.getLong(0),
+                        tsMs = c.getLong(1),
+                        mode = c.getInt(2),
+                        startLevel = c.getInt(3),
+                        targetLevel = c.getInt(4),
+                        predictedMs = c.getLong(5),
+                        powerMw = if (c.isNull(6)) null else c.getInt(6),
+                        resolved = c.getInt(7),
+                        actualMs = if (c.isNull(8)) null else c.getLong(8),
+                        errorRatio = if (c.isNull(9)) null else c.getDouble(9)
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    private fun readRecentBatterySamplesLocked(db: SQLiteDatabase, limit: Int): List<BatterySample> {
+        val out = ArrayList<BatterySample>()
+        db.rawQuery(
+            """
+            SELECT ts_ms, day_key, cycle_id, level, status, screen_on, current_ua, voltage_mv, temp_dc, source
+            FROM battery_samples
+            ORDER BY ts_ms DESC
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf(limit.toString())
+        ).use { c ->
+            while (c.moveToNext()) out.add(readBatterySample(c))
+        }
+        out.reverse()
+        return out
     }
 
     // -------------------------------------------------------------------------
@@ -852,10 +1173,12 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
 
     companion object {
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_MONET_ENABLED = "monet_enabled"
         private const val KEY_RETENTION_DAYS = "retention_days"
         private const val KEY_TODO_ROLLOVER = "todo_rollover"
         private const val KEY_LAST_USAGE_SYNC = "last_usage_sync_ms"
         private const val KEY_LAST_PRUNE_DAY = "last_prune_day"
+        private const val KEY_LAST_ETA_LEARN_TS = "last_eta_learn_ts_ms"
 
         fun accumulateHourly(hourly: LongArray, startMs: Long, endMs: Long, zone: ZoneId) {
             if (endMs <= startMs) return

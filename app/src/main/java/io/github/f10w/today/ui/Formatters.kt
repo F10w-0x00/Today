@@ -5,6 +5,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 object Formatters {
 
@@ -36,6 +37,42 @@ object Formatters {
             h > 0L && m > 0L -> "${h}时${m}分"
             h > 0L -> "${h}小时"
             else -> "${m}分"
+        }
+    }
+
+    fun formatEtaDuration(ms: Long): String {
+        val totalMin = (ms.coerceAtLeast(60_000L) / 60_000.0).roundToLong().coerceAtLeast(1L)
+        val h = totalMin / 60L
+        val m = totalMin % 60L
+        return when {
+            h >= 24L -> "${h}小时"
+            h > 0L && m > 0L -> "${h}小时${m}分"
+            h > 0L -> "${h}小时"
+            else -> "${m}分钟"
+        }
+    }
+
+    fun formatEtaDurationShort(ms: Long): String {
+        val totalMin = (ms.coerceAtLeast(60_000L) / 60_000.0).roundToLong().coerceAtLeast(1L)
+        val h = totalMin / 60L
+        val m = totalMin % 60L
+        return when {
+            h >= 24L -> "${h}时"
+            h > 0L && m > 0L -> "${h}时${m}分"
+            h > 0L -> "${h}小时"
+            else -> "${m}分"
+        }
+    }
+
+    fun formatEtaClock(targetEpochMs: Long, nowEpochMs: Long = System.currentTimeMillis()): String {
+        val zone = ZoneId.systemDefault()
+        val nowDate = Instant.ofEpochMilli(nowEpochMs).atZone(zone).toLocalDate()
+        val targetZdt = Instant.ofEpochMilli(targetEpochMs).atZone(zone)
+        val hm = targetZdt.format(HM_FMT)
+        return when {
+            targetZdt.toLocalDate() == nowDate -> hm
+            targetZdt.toLocalDate() == nowDate.plusDays(1) -> "次日 $hm"
+            else -> targetZdt.format(MD_HM_FMT)
         }
     }
 

@@ -3,14 +3,14 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="99dp" />
-            <solid android:color="@color/surface_pill" />
+            <solid android:color="?attr/todayPillColor" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="99dp" />
-                <solid android:color="@color/seed_primary" />
+                <solid android:color="?attr/colorPrimary" />
             </shape>
         </clip>
     </item>

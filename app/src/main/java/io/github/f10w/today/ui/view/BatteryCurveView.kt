@@ -33,6 +33,8 @@ class BatteryCurveView @JvmOverloads constructor(
     private var windowEndMs: Long = 1L
     private var overlay: OverlayMetric = OverlayMetric.NONE
     private var selectedIndex: Int = -1
+    private var forecastTargetTsMs: Long? = null
+    private var forecastTargetLevel: Int? = null
 
     var onSampleSelected: ((BatterySample?) -> Unit)? = null
 
@@ -80,6 +82,16 @@ class BatteryCurveView @JvmOverloads constructor(
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    private val forecastLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.0f * density
+        strokeCap = Paint.Cap.ROUND
+        pathEffect = DashPathEffect(floatArrayOf(5f * density, 5f * density), 0f)
+    }
+    private val forecastRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f * density
+    }
     private val emptyTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 12.5f * resources.displayMetrics.scaledDensity
         textAlign = Paint.Align.CENTER
@@ -111,12 +123,16 @@ class BatteryCurveView @JvmOverloads constructor(
         points: List<BatterySample>,
         startMs: Long,
         endMs: Long,
-        overlayMetric: OverlayMetric = overlay
+        overlayMetric: OverlayMetric = overlay,
+        forecastEndTsMs: Long? = null,
+        forecastEndLevel: Int? = null
     ) {
         samples = points
         windowStartMs = startMs
         windowEndMs = maxOf(endMs, startMs + 60_000L)
         overlay = overlayMetric
+        forecastTargetTsMs = forecastEndTsMs
+        forecastTargetLevel = forecastEndLevel
         selectedIndex = -1
         onSampleSelected?.invoke(null)
         invalidate()
@@ -220,6 +236,30 @@ class BatteryCurveView @JvmOverloads constructor(
                     dischargingLinePaint
                 }
                 canvas.drawLine(xOf(a.tsMs), yOfLevel(a.level), xOf(b.tsMs), yOfLevel(b.level), paint)
+            }
+        }
+
+        // Layer 4b: Subtle dashed forecast projection toward 100% (charging) or 20% (discharging)
+        val fTs = forecastTargetTsMs
+        val fLvl = forecastTargetLevel
+        val latest = samples.lastOrNull()
+        if (latest != null && fTs != null && fLvl != null && fTs > latest.tsMs && latest.tsMs < windowEndMs) {
+            val clampedEndTs = minOf(fTs, windowEndMs)
+            val totalDt = (fTs - latest.tsMs).toFloat().coerceAtLeast(1f)
+            val frac = ((clampedEndTs - latest.tsMs).toFloat() / totalDt).coerceIn(0f, 1f)
+            val endLevelF = latest.level + (fLvl - latest.level) * frac
+            val sx = xOf(latest.tsMs)
+            val sy = yOfLevel(latest.level)
+            val ex = xOf(clampedEndTs)
+            val ey = bottomY - (endLevelF.coerceIn(0f, 100f) / 100f) * chartH
+
+            val baseColor = if (fLvl >= latest.level) chargingLinePaint.color else dischargingLinePaint.color
+            forecastLinePaint.color = (baseColor and 0x00FFFFFF) or 0xA8000000.toInt()
+            canvas.drawLine(sx, sy, ex, ey, forecastLinePaint)
+
+            if (fTs <= windowEndMs) {
+                forecastRingPaint.color = baseColor
+                canvas.drawCircle(ex, ey, 3.6f * density, forecastRingPaint)
             }
         }
 

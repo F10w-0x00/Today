@@ -1,10 +1,14 @@
 package io.github.f10w.today
 
+import io.github.f10w.today.collector.BatteryEstimator
 import io.github.f10w.today.collector.BatteryNormalizer
 import io.github.f10w.today.collector.BatteryStatsParser
 import io.github.f10w.today.collector.RawUsageEvent
 import io.github.f10w.today.collector.UsageCollector
 import io.github.f10w.today.data.BatteryConst
+import io.github.f10w.today.data.BatteryEtaMode
+import io.github.f10w.today.data.BatteryEtaSnapshot
+import io.github.f10w.today.data.BatterySample
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.privileged.RootShell
 import io.github.f10w.today.privileged.TodayShellService
@@ -140,5 +144,166 @@ class TodayCoreUnitTest {
         assertEquals("mygame", AppUsageAdapter.fallbackPackageLabel("com.studio.mygame.android"))
         assertEquals("reader", AppUsageAdapter.fallbackPackageLabel("org.example.reader.app"))
         assertEquals("telegram", AppUsageAdapter.fallbackPackageLabel("org.telegram"))
+    }
+
+    @Test
+    fun batteryEstimatorPredictsAndSelfCalibratesChargeTo100AndDischargeTo20() {
+        val t0 = 1_798_800_000_000L
+        val day = 20270101
+
+        // 1. Simulate charging samples from 70% -> 100% (slower CV taper near 90-100%)
+        val chargeSamples = ArrayList<BatterySample>()
+        var ts = t0
+        for (lvl in 70..100) {
+            val stepSec = when {
+                lvl < 80 -> 60L
+                lvl < 90 -> 90L
+                else -> 180L
+            }
+            val currentUa = when {
+                lvl < 80 -> 3_500_000
+                lvl < 90 -> 2_200_000
+                else -> 1_100_000
+            }
+            chargeSamples.add(
+                BatterySample(
+                    tsMs = ts,
+                    dayKey = day,
+                    level = lvl,
+                    status = if (lvl == 100) BatteryConst.STATUS_FULL else BatteryConst.STATUS_CHARGING,
+                    screenOn = false,
+                    currentUa = currentUa,
+                    voltageMv = 4350,
+                    tempDc = 330
+                )
+            )
+            ts += stepSec * 1000L
+        }
+
+        // First learn rates from real charging curve
+        val learnedCharge = BatteryEstimator.learnAndCalibrate(
+            existingBuckets = emptyList(),
+            samples = chargeSamples,
+            openSnapshots = emptyList(),
+            nowMs = ts
+        )
+        assertTrue(learnedCharge.updatedBuckets.isNotEmpty())
+
+        // Predict charging from 90% -> 100% at ~5.4W
+        val live90 = BatterySample(
+            tsMs = ts + 60_000L,
+            dayKey = day,
+            level = 90,
+            status = BatteryConst.STATUS_CHARGING,
+            screenOn = true,
+            currentUa = 1_213_000,
+            voltageMv = 4450,
+            tempDc = 295
+        )
+        val estChargeBefore = BatteryEstimator.estimate(
+            liveSample = live90,
+            currentCycleSamples = listOf(live90),
+            buckets = learnedCharge.updatedBuckets,
+            nowMs = live90.tsMs
+        )
+        assertEquals(BatteryEtaMode.CHARGE_TO_100, estChargeBefore.mode)
+        assertEquals(100, estChargeBefore.targetLevel)
+        val predMsBefore = estChargeBefore.remainingMs ?: 0L
+        assertTrue("Expected realistic charge ETA (10m..90m), got ${predMsBefore / 60000}m", predMsBefore in 10L * 60_000L..90L * 60_000L)
+
+        // 2. Closed-loop bias self-calibration: actual arrival takes 1.4x longer than predicted
+        val snapStartTs = live90.tsMs
+        val snap = BatteryEtaSnapshot(
+            id = 1L,
+            tsMs = snapStartTs,
+            mode = BatteryEstimator.SNAP_MODE_CHARGE_100,
+            startLevel = 90,
+            targetLevel = 100,
+            predictedMs = predMsBefore,
+            powerMw = live90.powerMw
+        )
+        val actualEndTs = snapStartTs + (predMsBefore * 1.40).toLong()
+        val arrivalSamples = listOf(
+            live90,
+            live90.copy(tsMs = (snapStartTs + actualEndTs) / 2, level = 95),
+            live90.copy(tsMs = actualEndTs, level = 100, status = BatteryConst.STATUS_FULL)
+        )
+        val calibrated = BatteryEstimator.learnAndCalibrate(
+            existingBuckets = learnedCharge.updatedBuckets,
+            samples = arrivalSamples,
+            openSnapshots = listOf(snap),
+            nowMs = actualEndTs
+        )
+        assertEquals(1, calibrated.resolvedSnapshots.size)
+        assertEquals(1, calibrated.resolvedSnapshots[0].resolved)
+
+        val estChargeAfter = BatteryEstimator.estimate(
+            liveSample = live90,
+            currentCycleSamples = listOf(live90),
+            buckets = calibrated.updatedBuckets,
+            nowMs = live90.tsMs
+        )
+        assertTrue("Bias factor should self-correct upward (> 1.0), got ${estChargeAfter.biasFactor}", estChargeAfter.biasFactor > 1.02)
+        assertTrue("Verified count should increment", estChargeAfter.verifiedPredictions >= 1)
+        assertTrue("Calibrated ETA should move upward toward actual duration", (estChargeAfter.remainingMs ?: 0L) > predMsBefore)
+
+        // 3. Discharging to 20% + terminal checks
+        val dischargeSamples = ArrayList<BatterySample>()
+        var dTs = actualEndTs + 300_000L
+        for (lvl in 80 downTo 60) {
+            dischargeSamples.add(
+                BatterySample(
+                    tsMs = dTs,
+                    dayKey = day,
+                    level = lvl,
+                    status = BatteryConst.STATUS_DISCHARGING,
+                    screenOn = lvl % 3 != 0,
+                    currentUa = -550_000,
+                    voltageMv = 4000,
+                    tempDc = 310
+                )
+            )
+            dTs += 6L * 60_000L // 6 min per 1% (~10%/h)
+        }
+        val learnedDischarge = BatteryEstimator.learnAndCalibrate(
+            existingBuckets = calibrated.updatedBuckets,
+            samples = dischargeSamples,
+            openSnapshots = emptyList(),
+            nowMs = dTs
+        )
+        val live60 = dischargeSamples.last()
+        val estDischarge = BatteryEstimator.estimate(
+            liveSample = live60,
+            currentCycleSamples = dischargeSamples,
+            buckets = learnedDischarge.updatedBuckets,
+            nowMs = live60.tsMs
+        )
+        assertEquals(BatteryEtaMode.DISCHARGE_TO_20, estDischarge.mode)
+        assertEquals(20, estDischarge.targetLevel)
+        // 40% remaining at ~6 min/% -> around 4 hours (allow generous 2h..8h band)
+        val disMs = estDischarge.remainingMs ?: 0L
+        assertTrue("Expected discharge ETA to 20% around 4h, got ${disMs / 60000}m", disMs in 120L * 60_000L..480L * 60_000L)
+
+        // Terminal states: 100% full and <= 20% discharging
+        val fullEst = BatteryEstimator.estimate(
+            liveSample = live90.copy(level = 100, status = BatteryConst.STATUS_FULL),
+            currentCycleSamples = emptyList(),
+            buckets = learnedDischarge.updatedBuckets
+        )
+        assertEquals(BatteryEtaMode.ALREADY_FULL, fullEst.mode)
+        assertNull(fullEst.remainingMs)
+
+        val lowEst = BatteryEstimator.estimate(
+            liveSample = live60.copy(level = 18),
+            currentCycleSamples = emptyList(),
+            buckets = learnedDischarge.updatedBuckets
+        )
+        assertEquals(BatteryEtaMode.BELOW_20, lowEst.mode)
+        assertNull(lowEst.remainingMs)
+
+        // Formatter ETA helpers
+        assertEquals("28分钟", Formatters.formatEtaDuration(28L * 60_000L))
+        assertEquals("4小时20分", Formatters.formatEtaDuration((4 * 60 + 20) * 60_000L))
+        assertEquals("4时20分", Formatters.formatEtaDurationShort((4 * 60 + 20) * 60_000L))
     }
 }

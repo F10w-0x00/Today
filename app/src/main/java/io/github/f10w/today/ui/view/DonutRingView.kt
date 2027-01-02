@@ -7,11 +7,12 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.google.android.material.color.MaterialColors
 import io.github.f10w.today.R
 import kotlin.math.min
 
 /**
- * Lightweight Scene-inspired circular donut gauge drawn purely on Canvas (zero external deps).
+ * Lightweight Scene-inspired circular donut gauge drawn purely on Canvas (Monet & DayNight aware).
  */
 class DonutRingView @JvmOverloads constructor(
     context: Context,
@@ -29,21 +30,26 @@ class DonutRingView @JvmOverloads constructor(
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = 9.5f * dp
-        color = 0x1E8A94A6
+        strokeWidth = 9.0f * dp
+        val onSurface = resolveAttrColor(com.google.android.material.R.attr.colorOnSurface, 0xFF8A94A6.toInt())
+        color = (onSurface and 0x00FFFFFF) or 0x16000000
     }
 
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = 9.5f * dp
-        color = ContextCompat.getColor(context, R.color.seed_primary)
+        strokeWidth = 9.0f * dp
+        color = resolveAttrColor(
+            androidx.appcompat.R.attr.colorPrimary,
+            ContextCompat.getColor(context, R.color.seed_primary)
+        )
     }
 
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15.5f * sp
         isFakeBoldText = true
+        fontFeatureSettings = "tnum"
         color = resolveAttrColor(com.google.android.material.R.attr.colorOnSurface, 0xFF1B202B.toInt())
     }
 
@@ -101,8 +107,6 @@ class DonutRingView @JvmOverloads constructor(
         }
     }
 
-    private fun resolveAttrColor(attr: Int, fallback: Int): Int {
-        val tv = android.util.TypedValue()
-        return if (context.theme.resolveAttribute(attr, tv, true)) tv.data else fallback
-    }
+    private fun resolveAttrColor(attr: Int, fallback: Int): Int =
+        MaterialColors.getColor(this, attr, fallback)
 }

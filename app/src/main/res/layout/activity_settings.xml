@@ -4,7 +4,7 @@
     android:id="@+id/rootSettings"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="?attr/todayCanvasColor"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -300,10 +300,17 @@
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchTodoRollover"
+                        android:id="@+id/switchMonet"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:text="@string/monet_color_setting" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchTodoRollover"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
                         android:text="@string/todo_rollover_setting" />
 
                     <LinearLayout

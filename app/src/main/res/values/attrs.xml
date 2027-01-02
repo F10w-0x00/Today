@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="todayCanvasColor" format="color" />
+    <attr name="todayCardColor" format="color" />
+    <attr name="todayPillColor" format="color" />
+    <attr name="todayIconBadgeBg" format="color" />
+</resources>
