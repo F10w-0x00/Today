@@ -39,6 +39,11 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
     fun setMonetEnabled(enabled: Boolean) =
         setMeta(KEY_MONET_ENABLED, if (enabled) "1" else "0")
 
+    /** Optional zero-RAM silent status-bar Todo notification. */
+    fun isStatusBarTodoEnabled(): Boolean = getMeta(KEY_STATUS_BAR_TODO, "1") != "0"
+    fun setStatusBarTodoEnabled(enabled: Boolean) =
+        setMeta(KEY_STATUS_BAR_TODO, if (enabled) "1" else "0")
+
     /** Retention days for raw app_sessions & battery_samples. 0 means keep forever. */
     fun getRetentionDays(): Int = getMeta(KEY_RETENTION_DAYS, "90").toIntOrNull() ?: 90
     fun setRetentionDays(days: Int) = setMeta(KEY_RETENTION_DAYS, days.toString())
@@ -982,6 +987,10 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
         }
         val db = dbHelper.readableDatabase
         val summary = readDeviceSummaryLocked(db, dayKey)
+        val prevDayKey = DayKey.shiftDays(dayKey, -1)
+        val yesterdaySummary = readDeviceSummaryLocked(db, prevDayKey).takeIf {
+            it.screenOnMs > 0L || it.unlockCount > 0
+        }
 
         // Top apps for day
         val topApps = ArrayList<DailyAppStat>()
@@ -1086,6 +1095,7 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
         return DayDashboardData(
             dayKey = dayKey,
             summary = summary,
+            yesterdaySummary = yesterdaySummary,
             hourlyUsageMs = hourly,
             topApps = topApps,
             sessionsByPackage = sessionsByPkg,
@@ -1174,6 +1184,7 @@ class TodayRepository(private val dbHelper: TodayDbHelper) {
     companion object {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_MONET_ENABLED = "monet_enabled"
+        private const val KEY_STATUS_BAR_TODO = "status_bar_todo"
         private const val KEY_RETENTION_DAYS = "retention_days"
         private const val KEY_TODO_ROLLOVER = "todo_rollover"
         private const val KEY_LAST_USAGE_SYNC = "last_usage_sync_ms"

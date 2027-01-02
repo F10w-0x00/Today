@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.f10w.today.TodayApp
+import io.github.f10w.today.notification.TodoStatusBarNotifier
 import io.github.f10w.today.privileged.RootShell
 import io.github.f10w.today.widget.TodayWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,7 @@ class PowerEventReceiver : BroadcastReceiver() {
                     Intent.ACTION_MY_PACKAGE_REPLACED -> {
                         SyncJobService.ensureScheduled(app)
                         BatteryCollector.recordInstantSnapshot(app, app.repository)
+                        TodoStatusBarNotifier.sync(app, app.repository)
                         // If user enabled boot auto-start & su is available, verify todayd is alive
                         if (RootShell.isRootAvailable() &&
                             RootShell.hasTodaydBinary(app) &&

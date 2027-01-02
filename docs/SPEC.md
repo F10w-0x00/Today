@@ -40,11 +40,11 @@
 ```mermaid
 flowchart TD
     subgraph App["Today Android App（关闭即释放 -> 0 MB）"]
-        UI["MainActivity（顶部三页：待办 / 应用 / 电量 + 莫奈动态取色）"]
-        CHARTS["自绘 Canvas：DonutRingView + HourlyUsageChartView + BatteryCurveView（含预测尾段）"]
+        UI["MainActivity（单行杂志风日期头 + 三段胶囊切换：待办 / 用机 / 电量 + 莫奈动态取色）"]
+        CHARTS["自绘 Canvas：HourlyUsageChartView + BatteryCurveView（渐变+预测尾段）+ MiniSparklineView + BatteryLevelBarView"]
         ETA["BatteryEstimator（内置离线自校准充至100% / 降至20% 预测引擎）"]
-        TODO["Daily Todo（新增/勾选/拖拽/跨天顺延）"]
-        WIDGET["TodayWidgetProvider（桌面 RemoteViews · 莫奈自适应）"]
+        TODO["Daily Todo（圆形勾选/滑删撤销/长按拖拽/状态栏静默待办卡片）"]
+        WIDGET["TodayWidgetProvider（全宽杂志风 Bento 小部件 · 莫奈自适应）"]
         DB["TodayDbHelper（原生 SQLite WAL v3）"]
         UI --> CHARTS
         UI --> ETA
@@ -125,5 +125,6 @@ Android 设备在 `/sys/class/power_supply/battery/current_now` 与 `BatteryMana
 ## 6. 隐私与安全承诺
 
 - `AndroidManifest.xml` 严禁声明 `android.permission.INTERNET` 与 `ACCESS_NETWORK_STATE`。
+- 可选「状态栏显示待办」仅使用本地 `POST_NOTIFICATIONS` 与 `NotificationManager` 静默展示（`IMPORTANCE_LOW`），不启动前台 Service，保持 0 MB 后台常驻内存且无任何联网行为。
 - 所有数据严格存储在应用私有目录 `/data/data/io.github.f10w.today/`（Root `todayd` 日志默认位于 `/data/adb/todayd/` 并在读取后即时截断）。
-- 开源构建完全透明，通过 GitHub Actions 从源码自动交叉编译 Rust 守护进程与 Android APK。
+- 开源构建完全透明，通过 GitHub Actions 从源码自动交叉编译 Rust 守护进程与 Android APK，且 `backup/v0.2.5` 分支永久留作 0.2.5 回退基线。

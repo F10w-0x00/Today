@@ -3,6 +3,7 @@ package io.github.f10w.today.collector
 import android.content.Context
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.data.TodayRepository
+import io.github.f10w.today.notification.TodoStatusBarNotifier
 import io.github.f10w.today.widget.TodayWidgetProvider
 
 /**
@@ -54,10 +55,11 @@ object SyncCoordinator {
             }
         }
 
-        // 5. Self-calibrating battery ETA checkpoint + daily maintenance + widget refresh
+        // 5. Self-calibrating battery ETA checkpoint + daily maintenance + status-bar Todo & widget refresh
         repo.computeAndTrackBatteryEta(BatteryCollector.captureSnapshot(context), recordSnapshot = true)
         repo.applyTodoRolloverIfNeeded(DayKey.today())
         repo.pruneRawDataIfNeeded()
+        TodoStatusBarNotifier.sync(context, repo)
         TodayWidgetProvider.requestUpdate(context)
     }
 }

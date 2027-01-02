@@ -201,6 +201,7 @@ data class TodoItem(
 data class DayDashboardData(
     val dayKey: Int,
     val summary: DailyDeviceSummary,
+    val yesterdaySummary: DailyDeviceSummary? = null,
     val hourlyUsageMs: LongArray, // length 24
     val topApps: List<DailyAppStat>,
     val sessionsByPackage: Map<String, List<AppSession>>,

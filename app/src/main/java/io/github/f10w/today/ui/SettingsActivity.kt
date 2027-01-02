@@ -1,9 +1,11 @@
 package io.github.f10w.today.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -18,6 +20,7 @@ import io.github.f10w.today.collector.PrivilegeTier
 import io.github.f10w.today.data.BackupManager
 import io.github.f10w.today.data.DayKey
 import io.github.f10w.today.databinding.ActivitySettingsBinding
+import io.github.f10w.today.notification.TodoStatusBarNotifier
 import io.github.f10w.today.privileged.RootShell
 import io.github.f10w.today.widget.TodayWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +61,20 @@ class SettingsActivity : AppCompatActivity() {
     }
     private val exportCsvLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) runBackupOp("已导出 CSV") { backupManager.exportCsv(uri) }
+    }
+    private val notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            app.repository.setStatusBarTodoEnabled(true)
+            binding.switchStatusBarTodo.isChecked = true
+            uiScope.launch(Dispatchers.IO) {
+                TodoStatusBarNotifier.sync(this@SettingsActivity, app.repository)
+            }
+            toast("已开启状态栏待办")
+        } else {
+            app.repository.setStatusBarTodoEnabled(false)
+            binding.switchStatusBarTodo.isChecked = false
+            toast("未授予通知权限")
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -201,6 +218,29 @@ class SettingsActivity : AppCompatActivity() {
             }
         } else {
             binding.switchMonet.visibility = View.GONE
+        }
+
+        val statusBarReady = app.repository.isStatusBarTodoEnabled() &&
+            TodoStatusBarNotifier.hasNotificationPermission(this)
+        binding.switchStatusBarTodo.isChecked = statusBarReady
+        binding.switchStatusBarTodo.setOnCheckedChangeListener { btn, isChecked ->
+            if (!btn.isPressed) return@setOnCheckedChangeListener
+            if (isChecked) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !TodoStatusBarNotifier.hasNotificationPermission(this)
+                ) {
+                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    app.repository.setStatusBarTodoEnabled(true)
+                    uiScope.launch(Dispatchers.IO) {
+                        TodoStatusBarNotifier.sync(this@SettingsActivity, app.repository)
+                    }
+                    toast("已开启状态栏待办")
+                }
+            } else {
+                app.repository.setStatusBarTodoEnabled(false)
+                TodoStatusBarNotifier.cancel(this)
+            }
         }
 
         binding.switchTodoRollover.isChecked = app.repository.isTodoRolloverEnabled()

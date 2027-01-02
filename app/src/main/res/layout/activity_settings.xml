@@ -307,6 +307,13 @@
                         android:text="@string/monet_color_setting" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchStatusBarTodo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/status_bar_todo_setting" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchTodoRollover"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

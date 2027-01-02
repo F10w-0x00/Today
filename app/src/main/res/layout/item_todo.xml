@@ -1,72 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cbDone"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:minHeight="0dp" />
+        <FrameLayout
+            android:id="@+id/btnCheckZone"
+            android:layout_width="36dp"
+            android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/ivCheck"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:layout_gravity="center_vertical|start"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_todo_check_off" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:gravity="center_vertical"
             android:maxLines="1"
             android:singleLine="true"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="14.5sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/tvBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
             android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
             android:maxLines="1"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="11sp"
+            android:textSize="11.5sp"
             android:visibility="gone" />
-
-        <ImageButton
-            android:id="@+id/btnDelete"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="2dp"
-            android:alpha="0.55"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/delete"
-            android:src="@drawable/ic_delete"
-            app:tint="?attr/colorOnSurfaceVariant" />
-
-        <ImageView
-            android:id="@+id/ivDragHandle"
-            android:layout_width="24dp"
-            android:layout_height="32dp"
-            android:alpha="0.4"
-            android:contentDescription="@string/drag_reorder"
-            android:padding="4dp"
-            android:src="@drawable/ic_drag_handle"
-            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <View
         android:id="@+id/viewDivider"
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:alpha="0.45"
+        android:layout_marginStart="36dp"
+        android:alpha="0.30"
         android:background="?attr/colorOutlineVariant" />
 </LinearLayout>

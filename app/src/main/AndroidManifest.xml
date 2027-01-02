@@ -18,8 +18,9 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- Zero-resident event-driven triggers -->
+    <!-- Zero-resident event-driven triggers & optional local status-bar Todo board -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Tier 2 (Optional ADB pm grant / Shizuku): exact 1% batterystats history & wakeups -->
     <uses-permission
@@ -71,6 +72,14 @@
                 <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
                 <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".notification.TodoNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="io.github.f10w.today.notification.ACTION_COMPLETE_TOP_TODO" />
             </intent-filter>
         </receiver>
 

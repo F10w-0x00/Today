@@ -8,174 +8,71 @@
     android:focusableInTouchMode="true"
     android:orientation="vertical">
 
-    <!-- Scene-Inspired Top Icon-Tab Bar + Quick Utility Actions -->
+    <!-- Editorial Single-Row Date Header + Sleek 3-Segment Capsule Switcher -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="2dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="6dp">
 
+        <!-- Row 1: Editorial Date Identity + Compact Day Steppers & Settings -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Tab 1: 待办 (Default) -->
             <LinearLayout
-                android:id="@+id/tabTodo"
-                android:layout_width="60dp"
-                android:layout_height="50dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/bgTabTodo"
-                    android:layout_width="44dp"
-                    android:layout_height="26dp"
-                    android:background="@drawable/bg_tab_pill">
-
-                    <ImageView
-                        android:id="@+id/ivTabTodo"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/nav_todo"
-                        android:src="@drawable/ic_nav_todo" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tvTabTodo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/nav_todo"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Tab 2: 应用 -->
-            <LinearLayout
-                android:id="@+id/tabUsage"
-                android:layout_width="60dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/bgTabUsage"
-                    android:layout_width="44dp"
-                    android:layout_height="26dp">
-
-                    <ImageView
-                        android:id="@+id/ivTabUsage"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/nav_usage"
-                        android:src="@drawable/ic_nav_usage" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tvTabUsage"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/nav_usage"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Tab 3: 电量 -->
-            <LinearLayout
-                android:id="@+id/tabBattery"
-                android:layout_width="60dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/bgTabBattery"
-                    android:layout_width="44dp"
-                    android:layout_height="26dp">
-
-                    <ImageView
-                        android:id="@+id/ivTabBattery"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/nav_battery"
-                        android:src="@drawable/ic_nav_battery" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tvTabBattery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/nav_battery"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <View
+                android:id="@+id/dateHeaderBlock"
                 android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvHeaderTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.02"
+                    android:text="@string/jump_today"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvHeaderSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/app_name"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/btnJumpToday"
                 android:layout_width="wrap_content"
                 android:layout_height="28dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="4dp"
                 android:background="@drawable/bg_soft_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:paddingHorizontal="11dp"
+                android:paddingHorizontal="10dp"
                 android:text="@string/jump_today"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="12sp"
-                android:textStyle="bold"
                 android:visibility="gone" />
-
-            <ImageButton
-                android:id="@+id/btnDatePicker"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/pick_date"
-                android:src="@drawable/ic_calendar"
-                app:tint="?attr/colorOnSurfaceVariant" />
-
-            <ImageButton
-                android:id="@+id/btnSettings"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/settings"
-                android:src="@drawable/ic_settings"
-                app:tint="?attr/colorOnSurfaceVariant" />
-        </LinearLayout>
-
-        <!-- Slim Whisper-Clean Date Switcher Strip -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="4dp">
 
             <ImageButton
                 android:id="@+id/btnPrevDay"
@@ -186,20 +83,6 @@
                 android:src="@drawable/ic_chevron_left"
                 app:tint="?attr/colorOnSurfaceVariant" />
 
-            <TextView
-                android:id="@+id/tvDateLabel"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:text="@string/app_name"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp" />
-
             <ImageButton
                 android:id="@+id/btnNextDay"
                 android:layout_width="34dp"
@@ -208,6 +91,65 @@
                 android:contentDescription="@string/next_day"
                 android:src="@drawable/ic_chevron_right"
                 app:tint="?attr/colorOnSurfaceVariant" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings"
+                android:src="@drawable/ic_settings"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
+        <!-- Row 2: Balanced Edge-to-Edge Apple/Oura Style 3-Segment Capsule -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_segment_track"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <TextView
+                android:id="@+id/segTodo"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_segment_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:text="@string/nav_todo"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/segUsage"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/nav_usage"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:id="@+id/segBattery"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/nav_battery"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13.5sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -223,35 +165,39 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- PAGE 1 (Default): Focused Daily Todo + Refined 2-Col Quick Bento -->
+            <!-- PAGE 1 (Default): Things 3 Calm Todo + Editorial Micro-Visual Bento -->
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/scrollTodo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:fillViewport="true"
-                android:paddingBottom="24dp"
+                android:paddingBottom="28dp"
                 android:visibility="visible">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:paddingTop="8dp">
 
-                    <!-- Hero Matte Card: Daily Todo -->
+                    <!-- Hero Calm Card: Daily Todo Checklist -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        app:cardCornerRadius="22dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="16dp">
+                            android:paddingHorizontal="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingBottom="16dp">
 
+                            <!-- Header Eyebrow + Optional 1-Tap Status Bar Pin + Counter -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -264,28 +210,66 @@
                                     android:layout_weight="1"
                                     android:fontFamily="sans-serif-medium"
                                     android:text="@string/section_daily_todo"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textSize="16sp" />
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPinStatusBar"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="26dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:background="@drawable/bg_soft_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp"
+                                    android:visibility="gone">
+
+                                    <ImageView
+                                        android:layout_width="12dp"
+                                        android:layout_height="12dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_bell_pin"
+                                        app:tint="?attr/colorPrimary" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="4dp"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:text="@string/pin_status_bar_cta"
+                                        android:textColor="?attr/colorPrimary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
 
                                 <TextView
                                     android:id="@+id/tvTodoProgress"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_soft_pill"
+                                    android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
-                                    android:paddingHorizontal="10dp"
-                                    android:paddingVertical="3dp"
                                     android:textColor="?attr/colorPrimary"
-                                    android:textSize="12sp"
-                                    android:textStyle="bold"
+                                    android:textSize="13sp"
                                     android:visibility="gone" />
                             </LinearLayout>
+
+                            <!-- Whisper-Thin Completion Bar -->
+                            <ProgressBar
+                                android:id="@+id/pbTodoProgress"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="3.5dp"
+                                android:layout_marginTop="10dp"
+                                android:max="100"
+                                android:progressDrawable="@drawable/bg_pill_progress"
+                                android:visibility="gone" />
 
                             <androidx.recyclerview.widget.RecyclerView
                                 android:id="@+id/rvTodos"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
+                                android:layout_marginTop="6dp"
                                 android:overScrollMode="never" />
 
                             <TextView
@@ -293,71 +277,52 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:gravity="center"
-                                android:paddingVertical="44dp"
+                                android:paddingVertical="48dp"
                                 android:text="@string/empty_todo_hint"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="13.5sp"
                                 android:visibility="gone" />
 
-                            <View
-                                android:layout_width="match_parent"
-                                android:layout_height="0.5dp"
-                                android:layout_marginTop="10dp"
-                                android:layout_marginBottom="12dp"
-                                android:alpha="0.35"
-                                android:background="?attr/colorOutlineVariant" />
-
-                            <!-- Inline Quick-Add Bar with '+' Icon -->
+                            <!-- Apple Reminders Style Borderless Soft Pill Quick-Add Bar -->
                             <LinearLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
+                                android:layout_height="44dp"
+                                android:layout_marginTop="12dp"
+                                android:background="@drawable/bg_input_pill"
                                 android:gravity="center_vertical"
-                                android:orientation="horizontal">
+                                android:orientation="horizontal"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="5dp">
 
-                                <com.google.android.material.textfield.TextInputLayout
-                                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                                <EditText
+                                    android:id="@+id/etNewTodo"
                                     android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
+                                    android:layout_height="match_parent"
                                     android:layout_weight="1"
-                                    app:boxCornerRadiusBottomEnd="14dp"
-                                    app:boxCornerRadiusBottomStart="14dp"
-                                    app:boxCornerRadiusTopEnd="14dp"
-                                    app:boxCornerRadiusTopStart="14dp"
-                                    app:boxStrokeWidth="0.8dp">
+                                    android:background="@null"
+                                    android:hint="@string/add_todo_hint"
+                                    android:imeOptions="actionDone"
+                                    android:importantForAutofill="no"
+                                    android:inputType="text"
+                                    android:maxLines="1"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textColorHint="?attr/colorOnSurfaceVariant"
+                                    android:textSize="14sp" />
 
-                                    <com.google.android.material.textfield.TextInputEditText
-                                        android:id="@+id/etNewTodo"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:hint="@string/add_todo_hint"
-                                        android:imeOptions="actionDone"
-                                        android:inputType="text"
-                                        android:maxLines="1"
-                                        android:textSize="14sp" />
-                                </com.google.android.material.textfield.TextInputLayout>
-
-                                <com.google.android.material.button.MaterialButton
+                                <ImageButton
                                     android:id="@+id/btnAddTodo"
-                                    style="@style/Widget.Material3.Button.TonalButton"
-                                    android:layout_width="46dp"
-                                    android:layout_height="46dp"
-                                    android:layout_marginStart="8dp"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_send_circle"
                                     android:contentDescription="@string/add_btn"
-                                    android:insetLeft="0dp"
-                                    android:insetTop="0dp"
-                                    android:insetRight="0dp"
-                                    android:insetBottom="0dp"
-                                    android:minWidth="0dp"
-                                    android:padding="0dp"
-                                    app:cornerRadius="14dp"
-                                    app:icon="@drawable/ic_add"
-                                    app:iconGravity="textStart"
-                                    app:iconPadding="0dp" />
+                                    android:padding="7dp"
+                                    android:src="@drawable/ic_add"
+                                    app:tint="?attr/colorOnPrimary" />
                             </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Polished 2-Column Editorial Quick Bento (Tonal Badges + Clean Hierarchy) -->
+                    <!-- Editorial Micro-Visual 2-Column Glance Bento -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -365,7 +330,7 @@
                         android:baselineAligned="false"
                         android:orientation="horizontal">
 
-                        <!-- Left Bento: Screen Time + Unlocks -->
+                        <!-- Left Bento: Screen Time Hero + 24h Rhythm Sparkline -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardQuickUsage"
                             style="@style/Widget.Today.Card"
@@ -380,8 +345,9 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
-                                android:paddingHorizontal="14dp"
-                                android:paddingVertical="13dp">
+                                android:paddingHorizontal="15dp"
+                                android:paddingTop="13dp"
+                                android:paddingBottom="14dp">
 
                                 <LinearLayout
                                     android:layout_width="match_parent"
@@ -389,52 +355,58 @@
                                     android:gravity="center_vertical"
                                     android:orientation="horizontal">
 
-                                    <FrameLayout
-                                        android:id="@+id/badgeQuickUsage"
-                                        android:layout_width="28dp"
-                                        android:layout_height="28dp"
-                                        android:background="@drawable/bg_icon_badge">
-
-                                        <ImageView
-                                            android:id="@+id/ivQuickUsage"
-                                            android:layout_width="16dp"
-                                            android:layout_height="16dp"
-                                            android:layout_gravity="center"
-                                            android:contentDescription="@null"
-                                            android:src="@drawable/ic_phone"
-                                            app:tint="?attr/colorPrimary" />
-                                    </FrameLayout>
-
                                     <TextView
-                                        android:id="@+id/tvQuickScreenTime"
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="10dp"
                                         android:layout_weight="1"
-                                        android:ellipsize="end"
-                                        android:fontFamily="sans-serif-medium"
-                                        android:fontFeatureSettings="tnum"
-                                        android:maxLines="1"
-                                        android:text="0 分钟"
-                                        android:textColor="?attr/colorOnSurface"
-                                        android:textSize="15.5sp" />
+                                        android:text="@string/nav_usage"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11.5sp" />
+
+                                    <ImageView
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_phone"
+                                        app:tint="?attr/colorPrimary" />
                                 </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvQuickScreenTime"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="-0.02"
+                                    android:maxLines="1"
+                                    android:text="0 分钟"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="18.5sp"
+                                    android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/tvQuickUnlocks"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="9dp"
+                                    android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:fontFeatureSettings="tnum"
                                     android:maxLines="1"
                                     android:text="解锁 0次"
                                     android:textColor="?attr/colorOnSurfaceVariant"
-                                    android:textSize="12sp" />
+                                    android:textSize="11.5sp" />
+
+                                <io.github.f10w.today.ui.view.MiniSparklineView
+                                    android:id="@+id/quickSparkline"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="16dp"
+                                    android:layout_marginTop="11dp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
-                        <!-- Right Bento: Battery + Power + Live ETA -->
+                        <!-- Right Bento: Battery Hero + Live ETA + 20%-Marked Battery Bar -->
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardQuickBattery"
                             style="@style/Widget.Today.Card"
@@ -449,8 +421,9 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
-                                android:paddingHorizontal="14dp"
-                                android:paddingVertical="13dp">
+                                android:paddingHorizontal="15dp"
+                                android:paddingTop="13dp"
+                                android:paddingBottom="14dp">
 
                                 <LinearLayout
                                     android:layout_width="match_parent"
@@ -458,33 +431,43 @@
                                     android:gravity="center_vertical"
                                     android:orientation="horizontal">
 
-                                    <FrameLayout
-                                        android:id="@+id/badgeQuickBattery"
-                                        android:layout_width="28dp"
-                                        android:layout_height="28dp"
-                                        android:background="@drawable/bg_icon_badge">
+                                    <TextView
+                                        android:id="@+id/tvQuickBatLabel"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="@string/nav_battery"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11.5sp" />
 
-                                        <ImageView
-                                            android:id="@+id/ivQuickBattery"
-                                            android:layout_width="16dp"
-                                            android:layout_height="16dp"
-                                            android:layout_gravity="center"
-                                            android:contentDescription="@null"
-                                            android:src="@drawable/ic_battery"
-                                            app:tint="@color/accent_green" />
-                                    </FrameLayout>
+                                    <ImageView
+                                        android:id="@+id/ivQuickBattery"
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_battery"
+                                        app:tint="@color/accent_green" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:gravity="bottom"
+                                    android:orientation="horizontal">
 
                                     <TextView
                                         android:id="@+id/tvQuickBattery"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="10dp"
                                         android:fontFamily="sans-serif-medium"
                                         android:fontFeatureSettings="tnum"
+                                        android:letterSpacing="-0.02"
                                         android:maxLines="1"
                                         android:text="--%"
                                         android:textColor="?attr/colorOnSurface"
-                                        android:textSize="15.5sp" />
+                                        android:textSize="18.5sp"
+                                        android:textStyle="bold" />
 
                                     <TextView
                                         android:id="@+id/tvQuickBatteryMeta"
@@ -496,7 +479,7 @@
                                         android:fontFeatureSettings="tnum"
                                         android:maxLines="1"
                                         android:textColor="?attr/colorOnSurfaceVariant"
-                                        android:textSize="12sp"
+                                        android:textSize="11.5sp"
                                         android:visibility="gone" />
                                 </LinearLayout>
 
@@ -504,34 +487,41 @@
                                     android:id="@+id/tvQuickPower"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="9dp"
+                                    android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:fontFeatureSettings="tnum"
                                     android:maxLines="1"
                                     android:text="--"
                                     android:textColor="?attr/colorOnSurfaceVariant"
-                                    android:textSize="12sp" />
+                                    android:textSize="11.5sp" />
+
+                                <io.github.f10w.today.ui.view.BatteryLevelBarView
+                                    android:id="@+id/quickBatBar"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="6dp"
+                                    android:layout_marginTop="16dp"
+                                    android:layout_marginBottom="5dp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
 
-            <!-- PAGE 2: App Usage (Scene Ring + Progress Bars + 24h Chart + Ranking) -->
+            <!-- PAGE 2: Apple Screen Time + OffScreen Unified Usage View -->
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/scrollUsage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:fillViewport="true"
-                android:paddingBottom="24dp"
+                android:paddingBottom="28dp"
                 android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:paddingTop="8dp">
 
                     <!-- Minimal Permission Prompt -->
@@ -540,7 +530,7 @@
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
+                        android:layout_marginBottom="12dp"
                         android:visibility="gone">
 
                         <LinearLayout
@@ -548,8 +538,8 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="14dp"
-                            android:paddingVertical="10dp">
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="12dp">
 
                             <TextView
                                 android:layout_width="0dp"
@@ -557,145 +547,33 @@
                                 android:layout_weight="1"
                                 android:text="@string/usage_permission_hint"
                                 android:textColor="?attr/colorOnSurface"
-                                android:textSize="13.5sp" />
+                                android:textSize="13sp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnGrantUsage"
                                 style="@style/Widget.Material3.Button.TonalButton"
                                 android:layout_width="wrap_content"
-                                android:layout_height="36dp"
+                                android:layout_height="34dp"
                                 android:layout_marginStart="10dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="14dp"
                                 android:text="@string/grant_now"
-                                android:textSize="12.5sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Scene-Inspired Hero Card: Donut Ring + Dual Pill Bars -->
-                    <com.google.android.material.card.MaterialCardView
-                        style="@style/Widget.Today.Card"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="16dp">
-
-                            <io.github.f10w.today.ui.view.DonutRingView
-                                android:id="@+id/ringUsage"
-                                android:layout_width="90dp"
-                                android:layout_height="90dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="16dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/metric_screen_time"
-                                        android:textColor="?attr/colorOnSurfaceVariant"
-                                        android:textSize="12sp" />
-
-                                    <TextView
-                                        android:id="@+id/tvMetricScreenTime"
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="8dp"
-                                        android:layout_weight="1"
-                                        android:fontFamily="sans-serif-medium"
-                                        android:fontFeatureSettings="tnum"
-                                        android:gravity="end"
-                                        android:text="0 分钟"
-                                        android:textColor="?attr/colorOnSurface"
-                                        android:textSize="13.5sp" />
-                                </LinearLayout>
-
-                                <ProgressBar
-                                    android:id="@+id/pbScreenTime"
-                                    style="?android:attr/progressBarStyleHorizontal"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="7dp"
-                                    android:layout_marginTop="5dp"
-                                    android:max="100"
-                                    android:progressDrawable="@drawable/bg_pill_progress" />
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="12dp"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/metric_unlocks"
-                                        android:textColor="?attr/colorOnSurfaceVariant"
-                                        android:textSize="12sp" />
-
-                                    <TextView
-                                        android:id="@+id/tvMetricUnlocks"
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="8dp"
-                                        android:layout_weight="1"
-                                        android:fontFamily="sans-serif-medium"
-                                        android:fontFeatureSettings="tnum"
-                                        android:gravity="end"
-                                        android:text="0次"
-                                        android:textColor="?attr/colorOnSurface"
-                                        android:textSize="13.5sp" />
-                                </LinearLayout>
-
-                                <ProgressBar
-                                    android:id="@+id/pbUnlocks"
-                                    style="?android:attr/progressBarStyleHorizontal"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="7dp"
-                                    android:layout_marginTop="5dp"
-                                    android:max="100"
-                                    android:progressDrawable="@drawable/bg_pill_progress" />
-
-                                <TextView
-                                    android:id="@+id/tvTopAppHint"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="9dp"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:textColor="?attr/colorOnSurfaceVariant"
-                                    android:textSize="11.5sp"
-                                    android:visibility="gone" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- 24h Distribution Chart Card -->
+                    <!-- Unified Screen Time Hero + vs-Yesterday + 3-Col Metrics + 24h Rhythm Chart -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                        app:cardCornerRadius="22dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="18dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -707,26 +585,172 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
+                                    android:text="@string/metric_screen_time"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvUsageDelta"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_soft_pill"
                                     android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:paddingHorizontal="9dp"
+                                    android:paddingVertical="3dp"
+                                    android:textSize="11sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvUsageHero"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:fontFeatureSettings="tnum"
+                                android:letterSpacing="-0.03"
+                                android:text="0 分钟"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="30sp"
+                                android:textStyle="bold" />
+
+                            <!-- 3-Column Whisper-Clean Micro-Metrics -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvMetricUnlocks"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
+                                        android:text="0次"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="15sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_unlocks"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="0.5dp"
+                                    android:layout_height="22dp"
+                                    android:layout_marginHorizontal="10dp"
+                                    android:alpha="0.35"
+                                    android:background="?attr/colorOutlineVariant" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvMetricAppCount"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
+                                        android:text="0个"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="15sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_active_apps"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="0.5dp"
+                                    android:layout_height="22dp"
+                                    android:layout_marginHorizontal="10dp"
+                                    android:alpha="0.35"
+                                    android:background="?attr/colorOutlineVariant" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvMetricPeakHour"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
+                                        android:text="--"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="15sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_peak_hour"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0.5dp"
+                                android:layout_marginTop="15dp"
+                                android:layout_marginBottom="12dp"
+                                android:alpha="0.32"
+                                android:background="?attr/colorOutlineVariant" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
                                     android:text="@string/section_hourly"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textSize="15sp" />
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvHourlyReadout"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
                                     android:textColor="?attr/colorPrimary"
-                                    android:textSize="12.5sp"
+                                    android:textSize="12sp"
                                     android:visibility="gone" />
                             </LinearLayout>
 
                             <io.github.f10w.today.ui.view.HourlyUsageChartView
                                 android:id="@+id/hourlyChart"
                                 android:layout_width="match_parent"
-                                android:layout_height="140dp"
-                                android:layout_marginTop="8dp" />
+                                android:layout_height="142dp"
+                                android:layout_marginTop="4dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
@@ -735,13 +759,14 @@
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                        android:layout_marginTop="12dp"
+                        app:cardCornerRadius="22dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -755,8 +780,8 @@
                                     android:layout_weight="1"
                                     android:fontFamily="sans-serif-medium"
                                     android:text="@string/section_app_usage"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textSize="15sp" />
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
 
                                 <TextView
                                     android:id="@+id/tvAppsCount"
@@ -783,7 +808,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:gravity="center"
-                                android:paddingVertical="28dp"
+                                android:paddingVertical="30dp"
                                 android:text="@string/empty_apps_hint"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="13sp"
@@ -802,68 +827,163 @@
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
 
-            <!-- PAGE 3: Battery (Scene Ring + Self-Calibrating ETA + Curve) -->
+            <!-- PAGE 3: Apple Battery + Oura Calm Telemetry + Self-Calibrating ETA -->
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/scrollBattery"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:fillViewport="true"
-                android:paddingBottom="24dp"
+                android:paddingBottom="28dp"
                 android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:paddingTop="8dp">
 
-                    <!-- Scene-Inspired Hero Card: Battery Ring + 3-Row Clean Icon Telemetry -->
+                    <!-- Unified Battery Hero + Full-Width Bar + Embedded Self-Calibrating ETA + 3-Col Stats -->
                     <com.google.android.material.card.MaterialCardView
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        app:cardCornerRadius="22dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="16dp">
-
-                            <io.github.f10w.today.ui.view.DonutRingView
-                                android:id="@+id/ringBattery"
-                                android:layout_width="90dp"
-                                android:layout_height="90dp" />
+                            android:orientation="vertical"
+                            android:padding="18dp">
 
                             <LinearLayout
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="18dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvBatteryHero"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="-0.03"
+                                    android:text="--%"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="34sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvBatteryStatusPill"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_soft_pill"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:paddingHorizontal="11dp"
+                                    android:paddingVertical="5dp"
+                                    android:text="--"
+                                    android:textColor="?attr/colorPrimary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <io.github.f10w.today.ui.view.BatteryLevelBarView
+                                android:id="@+id/heroBatteryBar"
+                                android:layout_width="match_parent"
+                                android:layout_height="10dp"
+                                android:layout_marginTop="12dp" />
+
+                            <!-- Embedded Tinted Self-Calibrating ETA Panel (Tap for Details / Reset) -->
+                            <LinearLayout
+                                android:id="@+id/panelBatteryEta"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:background="@drawable/bg_detail_box"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="13dp"
+                                android:paddingVertical="11dp"
+                                android:visibility="gone">
+
+                                <ImageView
+                                    android:id="@+id/ivBatEta"
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_eta_clock"
+                                    app:tint="?attr/colorPrimary" />
 
                                 <LinearLayout
-                                    android:layout_width="match_parent"
+                                    android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <ImageView
-                                        android:id="@+id/ivBatRow1"
-                                        android:layout_width="16dp"
-                                        android:layout_height="16dp"
-                                        android:contentDescription="@null"
-                                        android:src="@drawable/ic_bolt"
-                                        app:tint="?attr/colorPrimary" />
+                                    android:layout_marginStart="11dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
 
                                     <TextView
-                                        android:id="@+id/tvBatRow1"
-                                        android:layout_width="0dp"
+                                        android:id="@+id/tvBatEtaTitle"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="10dp"
-                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
+                                        android:maxLines="1"
+                                        android:text="--"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="13.5sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBatEtaSub"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:fontFeatureSettings="tnum"
+                                        android:maxLines="1"
+                                        android:text="--"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvBatEtaBadge"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_segment_active"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:paddingHorizontal="8dp"
+                                    android:paddingVertical="3.5dp"
+                                    android:text="@string/eta_badge_learning"
+                                    android:textColor="?attr/colorPrimary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <!-- 3-Column Calm Telemetry Strip -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvBatStat1Val"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:fontFeatureSettings="tnum"
@@ -871,163 +991,103 @@
                                         android:text="--"
                                         android:textColor="?attr/colorOnSurface"
                                         android:textSize="14.5sp" />
-                                </LinearLayout>
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="10dp"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <ImageView
-                                        android:layout_width="16dp"
-                                        android:layout_height="16dp"
-                                        android:contentDescription="@null"
-                                        android:src="@drawable/ic_battery"
-                                        app:tint="?attr/colorOnSurfaceVariant" />
 
                                     <TextView
-                                        android:id="@+id/tvBatRow2"
-                                        android:layout_width="0dp"
+                                        android:id="@+id/tvBatStat1Lbl"
+                                        android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="10dp"
-                                        android:layout_weight="1"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_temp"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="0.5dp"
+                                    android:layout_height="22dp"
+                                    android:layout_marginHorizontal="10dp"
+                                    android:alpha="0.35"
+                                    android:background="?attr/colorOutlineVariant" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvBatStat2Val"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:fontFeatureSettings="tnum"
                                         android:maxLines="1"
                                         android:text="--"
-                                        android:textColor="?attr/colorOnSurfaceVariant"
-                                        android:textSize="13sp" />
-                                </LinearLayout>
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="10dp"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <ImageView
-                                        android:id="@+id/ivBatRow3"
-                                        android:layout_width="16dp"
-                                        android:layout_height="16dp"
-                                        android:contentDescription="@null"
-                                        android:src="@drawable/ic_temp"
-                                        app:tint="?attr/colorOnSurfaceVariant" />
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="14.5sp" />
 
                                     <TextView
-                                        android:id="@+id/tvBatRow3"
-                                        android:layout_width="0dp"
+                                        android:id="@+id/tvBatStat2Lbl"
+                                        android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="10dp"
-                                        android:layout_weight="1"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_voltage"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="0.5dp"
+                                    android:layout_height="22dp"
+                                    android:layout_marginHorizontal="10dp"
+                                    android:alpha="0.35"
+                                    android:background="?attr/colorOutlineVariant" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvBatStat3Val"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:fontFeatureSettings="tnum"
                                         android:maxLines="1"
                                         android:text="--"
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="14.5sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBatStat3Lbl"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="@string/metric_day_flow"
                                         android:textColor="?attr/colorOnSurfaceVariant"
-                                        android:textSize="13sp" />
+                                        android:textSize="11sp" />
                                 </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Built-In Self-Calibrating ETA Card (Charge -> 100% / Discharge -> 20%) -->
+                    <!-- Battery Curve Card with Sleek Mini Capsule Controls -->
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardBatteryEta"
                         style="@style/Widget.Today.Card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="15dp"
-                            android:paddingVertical="13dp">
-
-                            <FrameLayout
-                                android:id="@+id/badgeBatEta"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
-                                android:background="@drawable/bg_icon_badge">
-
-                                <ImageView
-                                    android:id="@+id/ivBatEta"
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_eta_clock"
-                                    app:tint="?attr/colorPrimary" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_marginEnd="8dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvBatEtaTitle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:fontFeatureSettings="tnum"
-                                    android:maxLines="1"
-                                    android:text="--"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textSize="14.5sp" />
-
-                                <TextView
-                                    android:id="@+id/tvBatEtaSub"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:fontFeatureSettings="tnum"
-                                    android:maxLines="1"
-                                    android:text="--"
-                                    android:textColor="?attr/colorOnSurfaceVariant"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvBatEtaBadge"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_soft_pill"
-                                android:fontFamily="sans-serif-medium"
-                                android:fontFeatureSettings="tnum"
-                                android:paddingHorizontal="9dp"
-                                android:paddingVertical="4dp"
-                                android:text="@string/eta_badge_learning"
-                                android:textColor="?attr/colorPrimary"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Battery Curve Card -->
-                    <com.google.android.material.card.MaterialCardView
-                        style="@style/Widget.Today.Card"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                        app:cardCornerRadius="22dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -1041,36 +1101,43 @@
                                     android:layout_weight="1"
                                     android:fontFamily="sans-serif-medium"
                                     android:text="@string/section_curve"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textSize="15sp" />
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
 
-                                <com.google.android.material.button.MaterialButtonToggleGroup
-                                    android:id="@+id/toggleBatteryMode"
+                                <!-- Sleek Mini Segmented Capsule (按天 | 循环) -->
+                                <LinearLayout
                                     android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true">
+                                    android:layout_height="30dp"
+                                    android:background="@drawable/bg_segment_track"
+                                    android:orientation="horizontal"
+                                    android:padding="2.5dp">
 
-                                    <com.google.android.material.button.MaterialButton
+                                    <TextView
                                         android:id="@+id/btnModeDaily"
-                                        style="@style/Widget.Material3.Button.OutlinedButton"
                                         android:layout_width="wrap_content"
-                                        android:layout_height="34dp"
-                                        android:minWidth="0dp"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_segment_active"
+                                        android:clickable="true"
+                                        android:focusable="true"
+                                        android:gravity="center"
                                         android:paddingHorizontal="12dp"
                                         android:text="@string/battery_mode_daily"
-                                        android:textSize="12sp" />
+                                        android:textColor="?attr/colorOnSurface"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
 
-                                    <com.google.android.material.button.MaterialButton
+                                    <TextView
                                         android:id="@+id/btnModeCycle"
-                                        style="@style/Widget.Material3.Button.OutlinedButton"
                                         android:layout_width="wrap_content"
-                                        android:layout_height="34dp"
-                                        android:minWidth="0dp"
+                                        android:layout_height="match_parent"
+                                        android:clickable="true"
+                                        android:focusable="true"
+                                        android:gravity="center"
                                         android:paddingHorizontal="12dp"
                                         android:text="@string/battery_mode_cycle"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
                                         android:textSize="12sp" />
-                                </com.google.android.material.button.MaterialButtonToggleGroup>
+                                </LinearLayout>
                             </LinearLayout>
 
                             <androidx.recyclerview.widget.RecyclerView
@@ -1096,18 +1163,19 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
                                 android:textColor="?attr/colorPrimary"
-                                android:textSize="12.5sp"
+                                android:textSize="12sp"
                                 android:visibility="gone" />
 
                             <io.github.f10w.today.ui.view.BatteryCurveView
                                 android:id="@+id/batteryCurve"
                                 android:layout_width="match_parent"
-                                android:layout_height="210dp"
+                                android:layout_height="214dp"
                                 android:layout_marginTop="6dp" />
 
-                            <!-- Visual Dot Legend -->
+                            <!-- Calm Dot Legend -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -1116,8 +1184,8 @@
                                 android:orientation="horizontal">
 
                                 <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
+                                    android:layout_width="7dp"
+                                    android:layout_height="7dp"
                                     android:background="@drawable/dot_charge" />
 
                                 <TextView
@@ -1129,8 +1197,8 @@
                                     android:textSize="11.5sp" />
 
                                 <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
+                                    android:layout_width="7dp"
+                                    android:layout_height="7dp"
                                     android:layout_marginStart="14dp"
                                     android:background="@drawable/dot_screen_on" />
 
@@ -1143,8 +1211,8 @@
                                     android:textSize="11.5sp" />
 
                                 <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
+                                    android:layout_width="7dp"
+                                    android:layout_height="7dp"
                                     android:layout_marginStart="14dp"
                                     android:background="@drawable/dot_standby" />
 
@@ -1157,50 +1225,70 @@
                                     android:textSize="11.5sp" />
                             </LinearLayout>
 
-                            <HorizontalScrollView
+                            <!-- Sleek Inline Metric Overlay Pills (replaces bulky Material FilterChips) -->
+                            <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:scrollbars="none">
+                                android:layout_marginTop="12dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupOverlay"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    app:checkedChip="@id/chipOverlayNone"
-                                    app:selectionRequired="true"
-                                    app:singleLine="true"
-                                    app:singleSelection="true">
+                                <TextView
+                                    android:id="@+id/pillOverlayNone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="30dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_chip_active"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:gravity="center"
+                                    android:text="@string/overlay_none"
+                                    android:textColor="?attr/colorPrimary"
+                                    android:textSize="12sp" />
 
-                                    <com.google.android.material.chip.Chip
-                                        android:id="@+id/chipOverlayNone"
-                                        style="@style/Widget.Material3.Chip.Filter"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/overlay_none" />
+                                <TextView
+                                    android:id="@+id/pillOverlayPower"
+                                    android:layout_width="0dp"
+                                    android:layout_height="30dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_soft_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center"
+                                    android:text="@string/overlay_power"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
 
-                                    <com.google.android.material.chip.Chip
-                                        android:id="@+id/chipOverlayPower"
-                                        style="@style/Widget.Material3.Chip.Filter"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/overlay_power" />
+                                <TextView
+                                    android:id="@+id/pillOverlayCurrent"
+                                    android:layout_width="0dp"
+                                    android:layout_height="30dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_soft_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center"
+                                    android:text="@string/overlay_current"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
 
-                                    <com.google.android.material.chip.Chip
-                                        android:id="@+id/chipOverlayCurrent"
-                                        style="@style/Widget.Material3.Chip.Filter"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/overlay_current" />
-
-                                    <com.google.android.material.chip.Chip
-                                        android:id="@+id/chipOverlayTemp"
-                                        style="@style/Widget.Material3.Chip.Filter"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/overlay_temp" />
-                                </com.google.android.material.chip.ChipGroup>
-                            </HorizontalScrollView>
+                                <TextView
+                                    android:id="@+id/pillOverlayTemp"
+                                    android:layout_width="0dp"
+                                    android:layout_height="30dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_soft_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center"
+                                    android:text="@string/overlay_temp"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>

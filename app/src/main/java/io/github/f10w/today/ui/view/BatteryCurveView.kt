@@ -3,9 +3,11 @@ package io.github.f10w.today.ui.view
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
@@ -100,19 +102,24 @@ class BatteryCurveView @JvmOverloads constructor(
     private val fillPath = Path()
     private val overlayPath = Path()
     private val bandRect = RectF()
+    private var primaryColor: Int = 0xFF4C82C4.toInt()
+    private var lastGradientTop: Float = -1f
+    private var lastGradientBottom: Float = -1f
 
     init {
         refreshThemeColors()
     }
 
     fun refreshThemeColors() {
-        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0xFF3F51B5.toInt())
+        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0xFF4C82C4.toInt())
         val outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, 0x33888888)
         val onSurfaceVar = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
 
+        primaryColor = primary
         dischargingLinePaint.color = primary
         areaFillPaint.color = (primary and 0x00FFFFFF) or 0x1A000000
-        gridPaint.color = outline
+        lastGradientTop = -1f
+        gridPaint.color = (outline and 0x00FFFFFF) or 0x55000000
         axisTextPaint.color = onSurfaceVar
         crosshairPaint.color = onSurfaceVar
         dotPaint.color = primary
@@ -197,8 +204,17 @@ class BatteryCurveView @JvmOverloads constructor(
             canvas.drawRect(bandRect, p)
         }
 
-        // Layer 2: Subtle filled area under battery curve
+        // Layer 2: Soft Apple/Oura vertical gradient area fill under battery curve
         if (samples.size >= 2) {
+            if (lastGradientTop != padTop || lastGradientBottom != bottomY) {
+                val topAlpha = (primaryColor and 0x00FFFFFF) or 0x34000000
+                val botAlpha = (primaryColor and 0x00FFFFFF) or 0x03000000
+                areaFillPaint.shader = LinearGradient(
+                    0f, padTop, 0f, bottomY, topAlpha, botAlpha, Shader.TileMode.CLAMP
+                )
+                lastGradientTop = padTop
+                lastGradientBottom = bottomY
+            }
             fillPath.reset()
             val firstX = xOf(samples.first().tsMs)
             fillPath.moveTo(firstX, bottomY)

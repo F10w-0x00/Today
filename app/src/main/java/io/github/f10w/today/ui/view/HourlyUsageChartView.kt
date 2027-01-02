@@ -2,6 +2,7 @@ package io.github.f10w.today.ui.view
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
@@ -36,11 +37,17 @@ class HourlyUsageChartView @JvmOverloads constructor(
     private val barMutedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val barSelectedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 1f * density
+        strokeWidth = 0.8f * density
+    }
+    private val avgLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.0f * density
+        pathEffect = DashPathEffect(floatArrayOf(4f * density, 4f * density), 0f)
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 10f * resources.displayMetrics.scaledDensity
         textAlign = Paint.Align.CENTER
+        fontFeatureSettings = "tnum"
     }
     private val badgeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -63,9 +70,10 @@ class HourlyUsageChartView @JvmOverloads constructor(
         val onSurfaceVar = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt())
 
         barPaint.color = primary
-        barMutedPaint.color = (primary and 0x00FFFFFF) or 0x55000000
+        barMutedPaint.color = (primary and 0x00FFFFFF) or 0x48000000
         barSelectedPaint.color = primary
-        gridPaint.color = outline
+        gridPaint.color = (outline and 0x00FFFFFF) or 0x55000000
+        avgLinePaint.color = (primary and 0x00FFFFFF) or 0x66000000
         textPaint.color = onSurfaceVar
         badgeBgPaint.color = primary
         badgeTextPaint.color = onPrimary
@@ -98,9 +106,17 @@ class HourlyUsageChartView @JvmOverloads constructor(
         canvas.drawLine(padLeft, baseY, padLeft + chartW, baseY, gridPaint)
         canvas.drawLine(padLeft, padTop + chartH * 0.5f, padLeft + chartW, padTop + chartH * 0.5f, gridPaint)
 
+        // Subtle Apple Screen Time style average rhythm dashed line across active hours
+        val nonZero = hourlyMs.filter { it > 0L }
+        if (nonZero.size >= 2) {
+            val avgMs = nonZero.average().toLong().coerceAtMost(capVal)
+            val avgY = baseY - (avgMs.toFloat() / capVal.toFloat()).coerceIn(0f, 1f) * chartH
+            canvas.drawLine(padLeft, avgY, padLeft + chartW, avgY, avgLinePaint)
+        }
+
         val slotW = chartW / 24f
-        val barW = (slotW * 0.62f).coerceAtLeast(2f * density)
-        val radius = 3f * density
+        val barW = (slotW * 0.58f).coerceAtLeast(2.5f * density)
+        val radius = barW * 0.5f
 
         for (i in 0 until 24) {
             val v = hourlyMs[i].coerceAtMost(capVal)
